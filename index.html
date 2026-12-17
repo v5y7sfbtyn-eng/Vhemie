@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>화공 의뢰소 - 블록 화학실험실 + CCUS 연구동</title>
+<style>
+:root{--pn:#fffffff2;--tx:#1a1f2b;--sub:#4a5468;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--pn:#1b2130f2;--tx:#eef2ff;--sub:#b3bdd6}}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1116;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000}
+#cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;opacity:.8}
+#pr{position:absolute;left:0;right:0;top:58%;text-align:center;font-weight:700;font-size:17px}
+#st{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));background:#0008;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.5}
+#toast{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:700;font-size:16px;opacity:0;transition:opacity .3s}
+#top{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}.tb{pointer-events:auto;background:#000a;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}
+#touch{display:none}
+.t #touch{display:block}
+#joy{position:absolute;left:24px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:#fff3;border:2px solid #fff8;pointer-events:auto}
+#kn{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fffc}
+.b{position:absolute;right:20px;width:68px;height:68px;border-radius:50%;background:#2a7fffcc;color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;pointer-events:auto;text-shadow:none}
+#bF{bottom:calc(60px + env(safe-area-inset-bottom,0px));width:84px;height:84px;font-size:17px}
+#bG{bottom:calc(150px + env(safe-area-inset-bottom,0px));background:#e0793acc}
+#bR{bottom:calc(230px + env(safe-area-inset-bottom,0px));background:#777c}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:10;padding:16px;box-sizing:border-box}
+.pn{background:var(--pn);color:var(--tx);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:88%;overflow:auto;box-sizing:border-box;touch-action:pan-y;text-shadow:none}
+.pn h1{margin:0 0 8px;font-size:22px}
+.pn p{margin:6px 0;line-height:1.55;font-size:14.5px;color:var(--sub)}
+.eq{font-family:ui-monospace,Menlo,monospace;background:#8882;padding:8px 10px;border-radius:8px;color:var(--tx);font-size:14px;margin:8px 0;overflow-x:auto}
+.btn{display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#2a7fff;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+#rb{font-size:26px;font-weight:800;margin-bottom:4px}
+.it{border-top:1px solid #8884;padding:8px 0}.it b{display:block;font-size:15px}.it .eq{margin:4px 0 0}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="cross"></div><div id="pr"></div><div id="st"></div><div id="toast"></div><div id="top"><div class="tb" id="bRes" style="display:none">📋 결과 보기</div><div class="tb" id="bDr" style="display:none">🥤 마시기</div><div class="tb" id="bClr">🧹 치우기</div><div class="tb" id="bProcess">🏭 CCUS 연구동</div><div class="tb" id="bLog">📝 탐구기록</div></div>
+<div id="touch"><div id="joy"><div id="kn"></div></div><div class="b" id="bF">잡기/붓기</div><div class="b" id="bG">놓기</div><div class="b" id="bR">치우기</div></div></div>
+<div class="ov" id="intro" style="display:flex"><div class="pn"><h1>🏭 화공 의뢰소: 블록 실험실</h1>
+<p>당신은 화학공학 연구소의 신입 연구원! 왼쪽 위에 뜨는 <b>의뢰</b>를 해결하면 점수를 얻고, 위험한 조합은 감점이에요. 선반 물질을 양손에 하나씩 들고 가운데 플라스크에 부어 섞어봐요.</p>
+<p><b>PC</b>: WASD 이동 · 마우스 드래그로 시점 · F 집기/붓기 · G 놓기 · R 또는 오른쪽 위 치우기 버튼으로 플라스크 리셋<br><b>모바일</b>: 왼쪽 조이스틱 이동 · 화면 드래그로 시점 · 오른쪽 버튼으로 잡기/붓기, 놓기, 비우기</p>
+<p>선반에 물질이 54가지 있어요! 앞쪽 칠판, 왼쪽 벽 포스터, 뒤쪽 책장의 금색 반응식 책(F)을 참고해요. 뒤쪽 EXIT 문을 열고 나가면 <b>CCUS 연구동</b>이 나와요. 공정 단계를 배우고, 조건을 바꿔 포집률과 에너지를 최적화하고, 실험대 4곳에서 현장 실험도 해보세요. 오른쪽 위 📝 탐구기록에서 내가 한 실험이 자동으로 정리돼요. 앞쪽 오른쪽 책상의 🖥 백과사전 PC(F)와 왼쪽 뒤 초록 문(자연 정원)도 찾아보세요!</p>
+<button class="btn" id="go">기존 블록 실험실 시작하기</button><button class="btn" id="goProcess" style="background:#16845b">🚪 입장하기 (문 너머 공정 실험실도 탐방)</button></div></div>
+<div class="ov" id="res"><div class="pn"><div id="rb"></div><h1 id="rt" style="font-size:19px"></h1><div class="eq" id="re"></div><p id="rw"></p><button class="btn" id="drink" style="display:none;background:#e0793a">🥤 마시기</button><button class="btn" id="cls">닫고 반응 구경하기</button><button class="btn" id="again" style="background:#777">바로 치우기</button></div></div>
+<div class='ov' id='ex'><div class='pn' style='text-align:center'><h1>🚪 실험실 밖으로 나왔어요!</h1><p id='exs'></p><p>오늘도 수고했어요, 예비 화학자님! 🧪</p><button class='btn' id='exb'>다시 들어가기</button></div></div>
+<div class='ov' id='bk'><div class='pn' style='max-width:560px'><div style='position:sticky;top:0;background:var(--pn);margin:-20px -20px 8px;padding:14px 20px 8px;display:flex;justify-content:space-between;align-items:center;z-index:2'><h1 style='margin:0'>📖 화학 반응식 책</h1><button id='bkx' style='border:0;background:#e0793a;color:#fff;font-size:15px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer'>✕ 닫기</button></div><input id='q' placeholder='물질 이름으로 검색 (예: 구리, 염산)' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #8886;background:transparent;color:var(--tx);font-size:15px'><div id='bl'></div><button class='btn' id='bkc'>책 덮기</button></div></div>
+
+<style>
+#pcw{width:min(640px,100%);height:min(94vh,740px);background:#0f1722;color:#e8f0ff;border-radius:14px;border:3px solid #2b3a50;display:flex;flex-direction:column;overflow:hidden;font-size:14px;text-shadow:none}
+#pch{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#17263a}#pch b{font-size:16px}
+#pch button,#pcc button,#kb button{border:0;border-radius:8px;background:#2a7fff;color:#fff;font-weight:700;cursor:pointer}
+#pch button{padding:6px 12px;background:#e0793a}
+#pcq{margin:10px 12px 6px;padding:10px;border-radius:8px;border:1px solid #3a4c66;background:#0b111a;color:#fff;font-size:16px;user-select:text;-webkit-user-select:text}
+#pcc{display:flex;gap:6px;padding:0 12px 6px}#pcc button{flex:1;padding:7px;background:#26354a}#pcc button.on{background:#2a7fff}
+#pcr{flex:1;overflow:auto;padding:0 12px 8px;touch-action:pan-y}
+.pr{background:#16212f;border-radius:10px;padding:9px 11px;margin:7px 0}.pr b{display:block;font-size:14.5px;margin-bottom:3px}.pr p{margin:3px 0;line-height:1.5;color:#b9c7dd;font-size:13px;white-space:pre-line}.pr li{font-size:12px;color:#9fb2cc;margin:2px 0}
+#kb{display:none;padding:6px;background:#17263a}.t #kb{display:block}
+#kb div{display:flex;gap:4px;margin:4px 0;justify-content:center}#kb button{flex:1;min-width:0;padding:11px 0;background:#2d3f58;font-size:15px}#kb .w{flex:3}#kb .a{background:#2a7fff}
+</style>
+<div class='ov' id='pc'><div id='pcw'><div id='pch'><b>🖥 ChemPedia 화학 백과사전</b><button id='pcx'>✕ 끄기</button></div>
+<input id='pcq' placeholder='검색: 염산, H2O, 산화 환원, 구리 질산은 ...' autocomplete='off'>
+<div id='pcc'><button class='on' data-f='all'>전체</button><button data-f='c'>개념</button><button data-f='s'>물질</button><button data-f='r'>반응</button></div>
+<div id='pcr'></div><div id='kb'></div></div></div>
+<div class='ov' id='sn'><div class='pn'><div id='snb' style='font-weight:800;color:#15945d'></div><h1 id='snt' style='font-size:19px'></h1><div class='eq' id='sne'></div><p id='snw'></p><button class='btn' id='snx'>확인</button></div></div>
+<div class='ov' id='lg'><div class='pn' style='max-width:560px'><h1>📝 탐구 기록</h1><textarea id='lgt' readonly style='width:100%;height:46vh;box-sizing:border-box;background:transparent;color:var(--tx);border:1px solid #8886;border-radius:8px;padding:10px;font-size:13px;line-height:1.5;user-select:text;-webkit-user-select:text'></textarea><button class='btn' id='lgc'>📋 전체 복사</button><button class='btn' id='lgx' style='background:#777'>닫기</button></div></div>
+<style>
+#processGuide{position:fixed;right:12px;top:50%;transform:translateY(-50%);width:min(310px,calc(100vw - 24px));max-height:80vh;overflow:auto;display:none;z-index:8;background:#fffffff4;color:#182235;border-radius:16px;padding:14px;box-shadow:0 10px 34px #0005;touch-action:pan-y;font-size:13px}
+#processGuide header{display:flex;justify-content:space-between;align-items:center}#processGuide header b{font-size:16px}
+#processGuide button{border:0;border-radius:9px;padding:8px 10px;font-weight:700;font-size:13px;background:#167b55;color:#fff;cursor:pointer}
+#processGuide .x{background:#8a97a6;padding:4px 9px}#processGuide .sec{background:#526176}
+#tabs,#stepper,.row{display:flex;gap:6px;margin:10px 0 0}#tabs button,#stepper button{flex:1;background:#e6edf2;color:#34465a}#tabs button.on,#stepper button.on{background:#167b55;color:#fff}.row button{flex:1}
+#processProgress{height:5px;background:#dfe7ec;border-radius:9px;overflow:hidden;margin:10px 0 0}#processProgress>div{height:100%;width:25%;background:#15945d;transition:width .35s}
+#processGuide h3{font-size:15px;margin:12px 0 4px;color:#145b48}#processGuide p{line-height:1.55;margin:4px 0;color:#344256;font-size:12.5px}
+#processGuide details{background:#f3f7fa;border-radius:9px;padding:7px 10px;margin:6px 0}#processGuide summary{font-weight:700;font-size:12.5px;cursor:pointer;color:#26506a}
+.sl{display:block;margin:9px 0 2px;font-weight:700;font-size:12.5px}.sl span{float:right;color:#145b48}#processGuide input[type=range]{width:100%}
+#optOut{background:#e8f6ef;border-radius:10px;padding:9px;margin:10px 0;line-height:1.6}
+#processRoomTag{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:7;display:none;background:#102b25dd;color:#fff;padding:8px 13px;border-radius:999px;font-size:13px;font-weight:700}
+@media(max-width:650px){#processGuide{top:auto;bottom:10px;right:10px;transform:none;max-height:50vh}}
+</style>
+<div id="processRoomTag">🏭 CCUS 연구동</div>
+<aside id="processGuide"><header><b>🏭 CCUS 연구동</b><button class="x" id="guideHide">✕</button></header>
+<div id="tabs"><button class="on" data-t="learn">공정 이해</button><button data-t="opt">최적화 실험</button></div>
+<section id="tLearn"><div id="stepper"><button class="on">①</button><button>②</button><button>③</button><button>④</button></div><div id="processProgress"><div id="progressFill"></div></div>
+<h3 id="detailTitle"></h3><p id="detailText"></p>
+<details><summary>왜 필요할까?</summary><p id="detailWhy"></p></details><details><summary>3D 관찰 포인트</summary><p id="detailObserve"></p></details><details><summary>핵심 개념</summary><p id="detailConcept"></p></details>
+<div class="row"><button class="sec" id="guidePrev">◀ 이전</button><button id="guideNext">다음 ▶</button></div>
+<p style="font-size:11.5px;color:#6a7a8c">🔎 교육용 단순화 모형이에요. 안쪽 4개의 실험대(F)에서 현장 실험도 해보세요.</p></section>
+<section id="tOpt" style="display:none"><p>조건을 바꿔서 CO₂를 90% 이상 잡으면서 에너지를 가장 적게 쓰는 조합을 찾아봐요.</p>
+<label class="sl">흡수제 농도 <span id="vC"></span></label><input type="range" id="sC" min="10" max="40" step="1" value="20">
+<label class="sl">흡수 온도 <span id="vT"></span></label><input type="range" id="sT" min="30" max="70" step="5" value="50">
+<label class="sl">재생 온도 <span id="vR"></span></label><input type="range" id="sR" min="90" max="140" step="5" value="110">
+<div id="optOut"></div><button id="optRec" style="width:100%">📝 이 조건 기록하기</button><p style="font-size:11.5px;color:#6a7a8c">단순화한 가상 모델이라 실제 공정 수치와는 달라요. 변수를 바꿀 때 결과가 어떻게 달라지는지 비교해 보세요.</p></section>
+<button class="sec" id="returnChem" style="width:100%;margin-top:8px">🚪 화학 실험실로 돌아가기</button></aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('t');
+const IT=[
+{id:'Mg',n:'마그네슘',f:'Mg',c:0xd9d9e0,t:'m',a:5,k:'i'},
+{id:'Zn',n:'아연',f:'Zn',c:0x9fb0bd,t:'m',a:4,k:'i'},
+{id:'Fe',n:'철',f:'Fe',c:0x6b6b73,t:'m',a:3,k:'i'},
+{id:'Cu',n:'구리',f:'Cu',c:0xc97a3f,t:'m',a:1,k:'i'},
+{id:'HCl',n:'염산',f:'HCl',c:0xf5f0a0,t:'a',k:'b'},
+{id:'AcOH',n:'식초',f:'CH₃COOH',c:0xe8c27a,t:'a',k:'b'},
+{id:'NaOH',n:'수산화나트륨',f:'NaOH',c:0xe8eef5,k:'b'},
+{id:'NaHCO3',n:'베이킹소다',f:'NaHCO₃',c:0xffffff,k:'b'},
+{id:'NaCl',n:'소금',f:'NaCl',c:0xf2f2f2,k:'b'},
+{id:'CuSO4',n:'황산구리',f:'CuSO₄',c:0x3a7bff,t:'s',a:1,k:'b'},
+{id:'AgNO3',n:'질산은',f:'AgNO₃',c:0xdfe6ee,t:'s',a:0,k:'b'},
+{id:'H2O2',n:'과산화수소',f:'H₂O₂',c:0xcfeeff,k:'b'},
+{id:'KI',n:'아이오딘화칼륨',f:'KI',c:0xf5f5f5,k:'b'},
+{id:'PP',n:'페놀프탈레인',f:'지시약',c:0xfbfbfb,k:'b'},
+{id:'H2O',n:'증류수',f:'H₂O',c:0x9fd8ff,k:'b'},
+{id:'lemon',n:'레몬',f:'구연산',c:0xf7e12b,t:'a',k:'f'},
+{id:'apple',n:'사과',f:'폴리페놀',c:0xd8332f,k:'f'},
+{id:'potato',n:'감자',f:'카탈레이스',c:0xc9a56a,k:'f'},
+{id:'Al',n:'알루미늄',f:'Al',c:0xcfd6dd,t:'m',a:4.5,k:'i',v:3},
+{id:'Ag',n:'은',f:'Ag',c:0xeeeeee,t:'m',a:0,k:'i',v:1},
+{id:'H2SO4',n:'황산',f:'H₂SO₄',c:0xf0e0a0,t:'a',k:'b'},
+{id:'CaOH2',n:'석회수',f:'Ca(OH)₂',c:0xf5f5ff,k:'b'},
+{id:'NH3',n:'암모니아수',f:'NH₃',c:0xe0f0ff,k:'b'},
+{id:'Na2CO3',n:'탄산나트륨',f:'Na₂CO₃',c:0xffffff,k:'b'},
+{id:'BaCl2',n:'염화바륨',f:'BaCl₂',c:0xf2f2f2,k:'b'},
+{id:'CaCl2',n:'염화칼슘',f:'CaCl₂',c:0xf0f0f0,k:'b'},
+{id:'FeCl3',n:'염화철(III)',f:'FeCl₃',c:0xd9a23a,t:'s',a:.9,q:1,cat:'Fe³⁺',cm:'Fe',red:'Fe²⁺',k:'b'},
+{id:'PbNO3',n:'질산납',f:'Pb(NO₃)₂',c:0xefefef,t:'s',a:2.5,q:2,cat:'Pb²⁺',cm:'Pb',k:'b'},
+{id:'MgSO4',n:'황산마그네슘',f:'MgSO₄',c:0xf4f4f4,t:'s',a:5,q:2,cat:'Mg²⁺',cm:'Mg',k:'b'},
+{id:'ZnSO4',n:'황산아연',f:'ZnSO₄',c:0xeeeeee,t:'s',a:4,q:2,cat:'Zn²⁺',cm:'Zn',k:'b'},
+{id:'FeSO4',n:'황산철(II)',f:'FeSO₄',c:0x9ed89a,t:'s',a:3,q:2,cat:'Fe²⁺',cm:'Fe',k:'b'},
+{id:'KMnO4',n:'과망가니즈산칼륨',f:'KMnO₄',c:0x7a1fa8,k:'b'},
+{id:'sugar',n:'설탕',f:'C₁₂H₂₂O₁₁',c:0xffffff,k:'b'},
+{id:'BTB',n:'BTB 용액',f:'지시약',c:0x4fc7a0,k:'b'},
+{id:'egg',n:'달걀껍데기',f:'CaCO₃',c:0xf5ecdc,k:'f'},
+{id:'orange',n:'오렌지',f:'구연산',c:0xff9d2e,t:'a',k:'f'},
+{id:'banana',n:'바나나',f:'폴리페놀',c:0xf5de3a,k:'f'},
+{id:'cab',n:'자색양배추',f:'안토시아닌',c:0x7a2f8a,k:'f'},
+{id:'I2',n:'아이오딘 용액',f:'I₂',c:0x8a5230,k:'b'},
+{id:'VC',n:'비타민 C',f:'C₆H₈O₆',c:0xffd24a,k:'b'},
+{id:'dice',n:'드라이아이스',f:'CO₂(s)',c:0xdde9f5,k:'i'},
+{id:'starch',n:'녹말',f:'(C₆H₁₀O₅)ₙ',c:0xf8f8f0,k:'b'},
+{id:'Na',n:'나트륨',f:'Na',c:0xc8ccd4,t:'m',a:6,k:'i',v:1},
+{id:'K',n:'칼륨',f:'K',c:0xb9bfcc,t:'m',a:6.5,k:'i',v:1},
+{id:'Ca',n:'칼슘',f:'Ca',c:0xd8d8c8,t:'m',a:5.5,k:'i'},
+{id:'CuO',n:'산화구리(II)',f:'CuO',c:0x222222,k:'b',mo:{eq:'CuO + 2H⁺ → Cu²⁺ + H₂O',c:0x3aa8c8}},
+{id:'Fe2O3',n:'산화철(III)',f:'Fe₂O₃',c:0xb5532a,k:'b',mo:{eq:'Fe₂O₃ + 6H⁺ → 2Fe³⁺ + 3H₂O',c:0xe0b040}},
+{id:'MgO',n:'산화마그네슘',f:'MgO',c:0xf4f4f4,k:'b',mo:{eq:'MgO + 2H⁺ → Mg²⁺ + H₂O',c:0xeef6ff}},
+{id:'thio',n:'티오황산나트륨',f:'Na₂S₂O₃',c:0xf8f8f8,k:'b'},
+{id:'bleach',n:'락스',f:'NaClO',c:0xe8f5c0,k:'b'},
+{id:'MnO2',n:'이산화망가니즈',f:'MnO₂',c:0x2a2a2a,k:'b'},
+{id:'KOH',n:'수산화칼륨',f:'KOH',c:0xf0f0f8,k:'b',cs:['K'],as:['OH'],bs:1},
+{id:'Na2SO4',n:'황산나트륨',f:'Na₂SO₄',c:0xf6f6f6,k:'b',cs:['Na'],as:['SO4']},
+{id:'AlCl3',n:'염화알루미늄',f:'AlCl₃',c:0xf2f2e8,t:'s',a:4.5,q:3,cat:'Al³⁺',cm:'Al',k:'b',cs:['Al'],as:['Cl']}];
+const X={HCl:{cs:['H'],as:['Cl']},NaOH:{cs:['Na'],as:['OH'],bs:1},NaCl:{cs:['Na'],as:['Cl']},NaHCO3:{cb:1},CuSO4:{q:2,cat:'Cu²⁺',cm:'Cu',cs:['Cu'],as:['SO4']},AgNO3:{q:1,cat:'Ag⁺',cm:'Ag',cs:['Ag'],as:['NO3']},KI:{cs:['K'],as:['I']},PP:{ind:1},BTB:{ind:1},cab:{ind:1},AcOH:{w:1},lemon:{w:1},orange:{w:1},H2SO4:{cs:['H'],as:['SO4']},CaOH2:{cs:['Ca'],as:['OH'],bs:1},NH3:{bs:1},Na2CO3:{cs:['Na'],as:['CO3'],cb:1,bs:1},egg:{cb:1},BaCl2:{cs:['Ba'],as:['Cl']},CaCl2:{cs:['Ca'],as:['Cl']},FeCl3:{cs:['Fe3'],as:['Cl']},PbNO3:{cs:['Pb'],as:['NO3']},MgSO4:{cs:['Mg'],as:['SO4']},ZnSO4:{cs:['Zn'],as:['SO4']},FeSO4:{cs:['Fe2'],as:['SO4']}};
+IT.forEach(i=>Object.assign(i,X[i.id]||{}));
+const R=(ok,t,eq,w,c,b)=>({ok,t,eq,w,c,b});
+const S={
+'H2O2|KMnO4':R(1,'보라색이 사라지며 산소 발생','2MnO₄⁻ + 5H₂O₂ + 6H⁺ → 2Mn²⁺ + 5O₂↑ + 8H₂O','과망가니즈산 이온(보라색)이 환원되고 과산화수소는 산화돼요(환원제 역할). 보라색이 옅어지고 산소 기포가 나와요.',0xf6eaf6,1),
+'FeSO4|KMnO4':R(1,'보라색이 사라져요 (산화 환원)','MnO₄⁻ + 5Fe²⁺ + 8H⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O','Fe²⁺는 전자를 잃고(산화) 과망가니즈산 이온은 전자를 얻어(환원) 거의 무색의 Mn²⁺가 돼요. 보라색이 사라져요.',0xf3e6a0,0),
+'KMnO4|VC':R(1,'보라색이 사라져요','MnO₄⁻ + 비타민 C(환원제) → Mn²⁺','비타민 C는 환원력이 강해서 과망가니즈산 이온에 전자를 줘요. 비타민 C는 산화되고 보라색은 사라져요.',0xf6f0e8,0),
+'H2SO4|sugar':R(1,'설탕이 까맣게 탄화!','C₁₂H₂₂O₁₁ → 12C + 11H₂O','진한 황산이 설탕에서 물(H, O)을 빼앗아 가는 탈수 반응이에요. 탄소만 남아 까맣게 변하고 열과 수증기가 나와요.',0x222222,1),
+'I2|potato':R(1,'아이오딘 녹말 반응','I₂ + 녹말 → 청남색 복합체','감자 속 녹말이 아이오딘과 만나 청남색을 띠어요. 녹말 검출에 쓰는 대표 반응이에요.',0x2a2a6a,0),
+'I2|starch':R(1,'아이오딘 녹말 반응','I₂ + 녹말 → 청남색 복합체','녹말이 아이오딘과 만나 짙은 청남색이 돼요. 녹말이 있는지 확인하는 반응이에요.',0x23235f,0),
+'I2|VC':R(1,'갈색이 사라져요 (환원)','C₆H₈O₆ + I₂ → C₆H₆O₆ + 2H⁺ + 2I⁻','비타민 C가 I₂에 전자를 줘서 I⁻로 환원시켜요. 아이오딘의 갈색이 사라져요.',0xf8f4e0,0),
+'FeCl3|KI':R(1,'아이오딘이 생겨 갈색으로','2Fe³⁺ + 2I⁻ → 2Fe²⁺ + I₂','Fe³⁺가 전자를 얻고(환원) 아이오딘화 이온은 전자를 잃어(산화) I₂가 생겨요. 용액이 갈색이 돼요.',0x8a5a2a,0),
+'FeCl3|VC':R(1,'노란색이 옅어져요 (환원)','2Fe³⁺ + C₆H₈O₆ → 2Fe²⁺ + C₆H₆O₆ + 2H⁺','비타민 C가 Fe³⁺에 전자를 줘서 Fe²⁺로 환원시켜요. 노란 철 이온 색이 옅어져요.',0xdff0cf,0),
+'CuSO4|NH3':R(1,'짙은 푸른색 착이온','Cu²⁺ + 4NH₃ → [Cu(NH₃)₄]²⁺','구리 이온에 암모니아가 결합해서 짙은 푸른색 착이온이 생겨요.',0x1f3fd0,0),
+'HCl|NH3':R(1,'흰 연기가 생겨요','NH₃ + HCl → NH₄Cl','암모니아와 염화수소가 만나 염화암모늄 고체 입자가 생겨서 흰 연기처럼 보여요. 산과 염기의 반응이에요.',0xf4f4f4,0),
+'CaOH2|dice':R(1,'석회수가 뿌옇게 흐려져요','Ca²⁺ + 2OH⁻ + CO₂ → CaCO₃↓ + H₂O','드라이아이스(고체 CO₂)가 석회수와 만나 흰색 탄산칼슘이 생겨요. 이산화탄소를 확인하는 대표 반응이에요.',0xeeeeee,0),
+'BTB|dice':R(1,'BTB가 노란색으로','CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻','이산화탄소가 물에 녹아 약한 산성인 탄산이 돼서 BTB가 노란색으로 변해요.',0xffe84a,1),
+'H2O|dice':R(1,'하얀 안개와 탄산','CO₂ + H₂O ⇌ H₂CO₃','드라이아이스가 승화하며 하얀 안개가 생기고, 일부는 물에 녹아 약한 산인 탄산이 돼요.',0xe6f2fa,1),
+'Mg|dice':R(1,'마그네슘이 CO₂ 속에서 타요','2Mg + CO₂ → 2MgO + C','마그네슘은 환원력이 아주 강해서 이산화탄소에서 산소를 빼앗아요(CO₂는 환원, Mg는 산화). 흰 산화마그네슘과 검은 탄소가 생겨요.',0x444444,0),
+'H2O2|banana':R(1,'바나나 갈변 (산화)','폴리페놀 + O → 갈색 물질','과산화수소가 바나나 속 폴리페놀을 산화시켜서 갈색으로 변해요.',0xd9b070,0),
+'H2O2|KI':R(1,'코끼리 치약 반응','2H₂O₂ → 2H₂O + O₂↑','아이오딘화 이온(I⁻)이 촉매가 되어 과산화수소가 물과 산소로 빠르게 분해돼요. 산소 기포가 마구 올라와요!',0xffe9a8,1),
+'H2O2|potato':R(1,'감자 속 효소가 분해!','2H₂O₂ → 2H₂O + O₂↑','감자에 든 카탈레이스 효소가 촉매가 되어 과산화수소를 물과 산소로 분해해요. 효소는 반응 전후로 변하지 않아요.',0xf3ead0,1),
+'H2O2|apple':R(1,'사과 갈변 (산화)','폴리페놀 + O → 갈색 퀴논류','과산화수소가 사과의 폴리페놀을 산화시켜서 사과가 갈색으로 변해요. 산소를 얻는 산화 반응이에요.',0xd9b070,0),
+'NaOH|PP':R(1,'지시약 색 변화','OH⁻ 때문에 페놀프탈레인이 분홍색','페놀프탈레인은 염기성에서 분홍색이 돼요. 수산화나트륨이 내놓는 OH⁻ 덕분에 용액이 분홍색으로 변했어요.',0xff5fa8,0),
+'CuSO4|NaOH':R(1,'푸른 침전 생성','Cu²⁺ + 2OH⁻ → Cu(OH)₂↓','구리 이온과 수산화 이온이 만나 물에 안 녹는 수산화구리(II)가 푸른 침전으로 생겨요.',0x4f8cff,0),
+'AgNO3|NaCl':R(1,'흰색 침전 생성','Ag⁺ + Cl⁻ → AgCl↓','은 이온과 염화 이온이 만나 물에 거의 안 녹는 염화은이 흰 침전으로 가라앉아요.',0xf4f4f4,0),
+'AgNO3|HCl':R(1,'흰색 침전 생성','Ag⁺ + Cl⁻ → AgCl↓','염산의 Cl⁻이 은 이온과 만나 염화은 흰 침전이 생겨요. 침전 반응이에요.',0xf4f4f4,0),
+'H2O|Na':R(1,'나트륨이 물과 격렬하게 반응!','2Na + 2H₂O → 2NaOH + H₂↑','나트륨은 이온화 경향이 아주 커서 물에서도 전자를 내주고(산화) 수소 기체가 나와요. 열이 많이 나고 용액은 염기성(NaOH)이 돼요. 실제로는 불이 붙을 수 있어서 위험해요!',0xe8f2ff,1),
+'H2O|K':R(1,'칼륨이 물과 폭발적으로 반응!','2K + 2H₂O → 2KOH + H₂↑','칼륨은 나트륨보다 더 반응성이 커요. 수소 기체가 나오며 보라색 불꽃이 일 수 있어요. 용액은 강한 염기성(KOH)이 돼요.',0xe8f2ff,1),
+'Ca|H2O':R(1,'칼슘이 물과 반응','Ca + 2H₂O → Ca(OH)₂ + H₂↑','칼슘은 물에서 전자를 내주고(산화) 수소 기체가 천천히 나와요. 용액은 염기성인 석회수(Ca(OH)₂)가 돼요.',0xf0f6ff,1),
+'Al|NaOH':R(1,'알루미늄은 염기에도 녹아요','2Al + 2NaOH + 6H₂O → 2Na[Al(OH)₄] + 3H₂↑','알루미늄은 산뿐 아니라 강한 염기에도 녹는 양쪽성 금속이에요. 수소 기체가 나와요.',0xeef6ff,1),
+'NaOH|Zn':R(1,'아연도 염기에 녹아요','Zn + 2NaOH + 2H₂O → Na₂[Zn(OH)₄] + H₂↑','아연도 양쪽성 금속이라 염기에서 녹으면서 수소 기체가 나와요.',0xeef6ff,1),
+'H2O2|MnO2':R(1,'촉매로 산소 폭발!','2H₂O₂ → 2H₂O + O₂↑','이산화망가니즈는 촉매라서 반응 전후로 변하지 않고 과산화수소 분해를 빠르게 해줘요. 산소 기포가 많이 나와요.',0xe8e8e8,1),
+'HCl|thio':R(1,'노랗게 뿌옇게 변해요','S₂O₃²⁻ + 2H⁺ → S↓ + SO₂↑ + H₂O','티오황산 이온이 산에서 분해돼 황(S) 가루가 생기고 용액이 노랗게 뿌옇게 변해요.',0xf0e8a0,0),
+'H2SO4|thio':R(1,'노랗게 뿌옇게 변해요','S₂O₃²⁻ + 2H⁺ → S↓ + SO₂↑ + H₂O','산이 티오황산 이온을 분해해서 황(S) 침전이 생겨요. 시간이 지날수록 뿌옇게 변해요.',0xf0e8a0,0),
+'I2|thio':R(1,'갈색이 사라져요 (산화 환원)','2S₂O₃²⁻ + I₂ → S₄O₆²⁻ + 2I⁻','티오황산 이온이 I₂에 전자를 줘서 I⁻로 환원시켜요. 아이오딘의 갈색이 사라져요.',0xf8f8f0,0),
+'HCl|bleach':R(1,'염소 기체 발생! (위험)','ClO⁻ + Cl⁻ + 2H⁺ → Cl₂↑ + H₂O','락스와 산성 세제를 섞으면 독한 염소 기체가 나와요. 실제로는 절대 섞으면 안 돼요!',0xe6f2a0,1),
+'KI|bleach':R(1,'아이오딘이 생겨 갈색으로','ClO⁻ + 2I⁻ + H₂O → Cl⁻ + I₂ + 2OH⁻','락스의 ClO⁻가 I⁻를 산화시켜서 I₂가 생겨요. 용액이 갈색이 돼요.',0x8a5a2a,0),
+'bleach|cab':R(1,'색소가 탈색돼요','색소 + ClO⁻ → 무색 물질','락스는 산화력이 강해서 색소 분자를 산화시켜 색을 없애요. 표백 원리예요.',0xf4f4e8,0),
+'AcOH|NaHCO3':R(1,'🌋 베이킹소다 화산 폭발! (이스터에그)','CH₃COOH + NaHCO₃ → CH₃COONa + H₂O + CO₂↑','식초의 산과 베이킹소다가 만나 이산화탄소가 폭포처럼 나와요. 화산 만들기 실험의 원리예요!',0xfff3d0,1),
+'NaHCO3|lemon':Object.assign(R(1,'🥤 탄산 레몬에이드! (이스터에그)','HCO₃⁻ + H⁺ → H₂O + CO₂↑','레몬의 구연산과 베이킹소다가 만나 이산화탄소 기포가 생겨요. 톡 쏘는 탄산 음료처럼 되는 거예요!',0xfff27a,1),{dr:'톡톡! 탄산 레몬에이드 맛이에요 🍋'}),
+'H2O|sugar':Object.assign(R(1,'🍬 설탕물 완성! (이스터에그)','C₁₂H₂₂O₁₁(s) → C₁₂H₂₂O₁₁(aq)','설탕이 물에 녹는 건 새로운 물질이 생기는 게 아니라 용해(물리 변화)예요. 달콤한 설탕물이 됐어요.',0xe9f6ff,0),{dr:'단물이에요 🍬'}),
+'NaCl|sugar':R(0,'단짠단짠은 반응이 아니에요 (이스터에그)','(반응 없음)','소금(이온 화합물)과 설탕(분자 화합물)은 섞여서 서로 반응하지 않아요. 그냥 섞인 혼합물이에요.',0xf8f8f8,0),
+'H2O|NaCl':R(0,'녹기만 했어요','NaCl → Na⁺ + Cl⁻ (용해)','소금이 물에 녹는 건 물리 변화예요. 새로운 물질이 생기지 않아서 화학 반응이 아니에요.',0xcfe9ff,0),
+'CuSO4|NaCl':R(0,'반응 없음','Cu²⁺, Cl⁻ 이온이 섞임','두 물질 다 물에 녹은 이온 상태로 섞일 뿐이에요. 침전이나 기체가 생길 짝이 없어서 반응이 안 일어나요.',0x6aa0ff,0)};
+const gc=(x,y)=>y?gc(y,x%y):x,lcm=(x,y)=>x*y/gc(x,y),sup=n=>['','⁺','²⁺','³⁺'][n],co=n=>n>1?n:'';
+function mrx(m,o){const v=m.v||2;
+ if(o.t=='a'){if(m.a>2){const e=lcm(v,2),nm=e/v;return R(1,m.n+'이 산에 녹으며 수소 발생',co(nm)+m.f+' + '+e+'H⁺ → '+co(nm)+m.f+sup(v)+' + '+co(e/2)+'H₂↑',m.n+'은 수소보다 이온화 경향이 커서 전자를 내주고(산화) 수소 이온은 전자를 받아(환원) 수소 기체가 돼요. '+(o.w?'산이 약해서 조금 천천히 반응해요.':''),0xe3f4ff,1)}
+  return R(0,m.n+'은 산에 안 녹아요',m.f+' + H⁺ → (반응 없음)',m.n+'은 이온화 경향이 수소보다 작아서 산에 전자를 내주지 못해요. 그래서 수소 기체가 안 생겨요.',0xe9f2f7,0)}
+ const e=lcm(v,o.q),nm=e/v,nc=e/o.q;
+ if(m.a>o.a)return R(1,'금속 치환 (산화 환원)',co(nm)+m.f+' + '+co(nc)+o.cat+' → '+co(nm)+m.f+sup(v)+' + '+co(nc)+(o.red||o.cm),m.n+'이 '+o.cat+'보다 이온화 경향이 커서 전자를 내주고(산화), '+o.cat+'은 전자를 받아(환원) '+(o.red?o.red+'로 변해요.':'금속으로 석출돼요.'),o.id=='CuSO4'?(m.id=='Fe'?0x9fd89a:0xd7ecff):o.id=='AgNO3'?(m.id=='Cu'?0x7ec8ff:0xe6f2ff):o.id=='FeCl3'?0xcfe8b0:0xeaf4ff,0);
+ return R(0,'치환이 안 일어나요','(반응 없음)',m.n+'은 '+o.cat+'보다 이온화 경향이 크지 않아서 전자를 내줄 수 없어요. 이온화 경향 Mg > Al > Zn > Fe > Pb > H > Cu > Ag 를 떠올려봐요.',0xcfe9ff,0)}
+const PT={'Al|OH':['수산화알루미늄(Al(OH)₃)','Al³⁺ + 3OH⁻ → Al(OH)₃↓','흰색',0xf0f0f0],'Ag|Cl':['염화은(AgCl)','Ag⁺ + Cl⁻ → AgCl↓','흰색',0xf4f4f4],'Ag|I':['아이오딘화은(AgI)','Ag⁺ + I⁻ → AgI↓','노란색',0xf2e040],'Ba|SO4':['황산바륨(BaSO₄)','Ba²⁺ + SO₄²⁻ → BaSO₄↓','흰색',0xf4f4f4],'Ca|CO3':['탄산칼슘(CaCO₃)','Ca²⁺ + CO₃²⁻ → CaCO₃↓','흰색',0xf0f0f0],'Ba|CO3':['탄산바륨(BaCO₃)','Ba²⁺ + CO₃²⁻ → BaCO₃↓','흰색',0xf0f0f0],'Cu|OH':['수산화구리(Cu(OH)₂)','Cu²⁺ + 2OH⁻ → Cu(OH)₂↓','푸른색',0x4f8cff],'Cu|CO3':['탄산구리(CuCO₃)','Cu²⁺ + CO₃²⁻ → CuCO₃↓','청록색',0x4fc0a0],'Fe3|OH':['수산화철(III)(Fe(OH)₃)','Fe³⁺ + 3OH⁻ → Fe(OH)₃↓','적갈색',0xa8501f],'Fe2|OH':['수산화철(II)(Fe(OH)₂)','Fe²⁺ + 2OH⁻ → Fe(OH)₂↓','연한 녹색',0x9ec890],'Mg|OH':['수산화마그네슘(Mg(OH)₂)','Mg²⁺ + 2OH⁻ → Mg(OH)₂↓','흰색',0xf0f0f0],'Mg|CO3':['탄산마그네슘(MgCO₃)','Mg²⁺ + CO₃²⁻ → MgCO₃↓','흰색',0xf0f0f0],'Zn|OH':['수산화아연(Zn(OH)₂)','Zn²⁺ + 2OH⁻ → Zn(OH)₂↓','흰색',0xf0f0f0],'Zn|CO3':['탄산아연(ZnCO₃)','Zn²⁺ + CO₃²⁻ → ZnCO₃↓','흰색',0xf0f0f0],'Pb|I':['아이오딘화납(PbI₂)','Pb²⁺ + 2I⁻ → PbI₂↓','노란색',0xf5d820],'Pb|SO4':['황산납(PbSO₄)','Pb²⁺ + SO₄²⁻ → PbSO₄↓','흰색',0xf4f4f4],'Pb|Cl':['염화납(PbCl₂)','Pb²⁺ + 2Cl⁻ → PbCl₂↓','흰색',0xf4f4f4],'Pb|OH':['수산화납(Pb(OH)₂)','Pb²⁺ + 2OH⁻ → Pb(OH)₂↓','흰색',0xf0f0f0],'Pb|CO3':['탄산납(PbCO₃)','Pb²⁺ + CO₃²⁻ → PbCO₃↓','흰색',0xf0f0f0]};
+const ID={PP:{b:[1,'분홍색으로 변해요','페놀프탈레인은 염기성에서 분홍색이 돼요.',0xff5fa8],a:[0,'색이 안 변해요','페놀프탈레인은 산성에서 무색이에요. 염기성에서만 분홍색이 돼요.',0xf2f7fa]},BTB:{a:[1,'노란색으로 변해요','BTB는 산성에서 노란색이에요.',0xffe84a],b:[1,'파란색으로 변해요','BTB는 염기성에서 파란색이에요.',0x3a7bff]},cab:{a:[1,'붉은색으로 변해요','자색양배추의 안토시아닌 색소는 산성에서 붉은색을 띠어요.',0xe4457a],b:[1,'청록색으로 변해요','자색양배추 색소는 염기성에서 청록색에서 노란색으로 변해요.',0x2fc4a4]}};
+const FR=['lemon','apple','orange','banana'];
+const JC={lemon:[0xfff27a,'레몬에이드','새콤달콤! 눈이 번적 뜨여요 😝'],apple:[0xe8b86a,'사과주스','달콤하고 시원해요 🍎'],orange:[0xffa63a,'오렌지주스','비타민 C 가득! 🍊'],banana:[0xf6e49a,'바나나 주스','부드럽고 달아요 🍌'],cab:[0x9a3fb0,'보라색 양배추 주스','...음, 건강한 맛이에요 🥬'],potato:[0xd8a050,'감자 맛탕','바삭달콤! 🍠']};
+function egg(a,b){const s=a.id=='sugar'?b:b.id=='sugar'?a:null;
+ if(s&&JC[s.id]){const j=JC[s.id];return Object.assign(R(1,'🍹 '+j[1]+' 완성! (이스터에그)',s.n+' + 설탕 → '+j[1],'재료의 즐과 설탕이 섞여 달콤한 '+j[1]+'가 돼요. 설탕이 녹는 건 물리 변화(용해)라서 화학 반응은 아니지만 맛있어요! 🥤 마시기 버튼을 눌러봐요.',j[0],0),{dr:j[2]})}
+ if(FR.includes(a.id)&&FR.includes(b.id))return Object.assign(R(1,'🥤 믹스 과일주스! (이스터에그)',a.n+' + '+b.n+' → 믹스주스','두 과일의 즐이 섞여 새콤달콤한 믹스주스가 됐어요. 설탕을 넣으면 더 달아져요! 마시기 버튼을 눌러봐요.',0xffc85a,0),{dr:'새콤달콤 믹스주스! 🥤'});
+ return null}
+function react(a,b){
+ const eg=egg(a,b);if(eg)return eg;const k=[a.id,b.id].sort().join('|');if(S[k])return S[k];
+ const m=a.t=='m'?a:b.t=='m'?b:null,o=m===a?b:a;
+ if(m&&(o.t=='a'||o.t=='s'))return mrx(m,o);
+ if(m&&o.t=='a'){
+  if(m.a>2)return R(1,m.n+'이 산에 녹으며 수소 발생',m.f+' + 2H⁺ → '+m.f+'²⁺ + H₂↑',m.n+'은 수소보다 이온화 경향이 커서 전자를 내주고(산화) 수소 이온은 전자를 받아(환원) 수소 기체가 돼요. '+(o.id=='HCl'?'':'산이 약해서 조금 천천히 반응해요.'),0xe3f4ff,1);
+  return R(0,'구리는 산에 안 녹아요','Cu + H⁺ → (반응 없음)','구리는 이온화 경향이 수소보다 작아서 산에 전자를 내주지 못해요. 그래서 수소 기체가 안 생겨요.',0xe9f2f7,0)}
+ if(m&&o.t=='s'){
+  const cat=o.id=='CuSO4'?'Cu²⁺':'Ag⁺';
+  if(m.a>o.a)return R(1,'금속 치환 (산화 환원)',o.id=='CuSO4'?m.f+' + Cu²⁺ → '+m.f+'²⁺ + Cu':m.f+' + 2Ag⁺ → '+m.f+'²⁺ + 2Ag',m.n+'이 '+cat+'보다 이온화 경향이 커서 전자를 내주고(산화), '+cat+'은 전자를 받아(환원) 금속으로 석출돼요.',o.id=='CuSO4'?(m.id=='Fe'?0x9fd89a:0xd7ecff):(m.id=='Cu'?0x7ec8ff:0xe6f2ff),0);
+  return R(0,'치환이 안 일어나요','(반응 없음)',m.n+'은 '+cat+'보다 이온화 경향이 크지 않아서 전자를 내줄 수 없어요. 이온화 경향 Mg > Zn > Fe > H > Cu > Ag 를 떠올려봐요.',0xcfe9ff,0)}
+ if(a.t=='m'&&b.t=='m')return R(0,'금속끼리는 반응 없음','(반응 없음)','둘 다 전자를 내주는 쪽이고, 전자를 받을 양이온이 없어서 서로 반응하지 않아요.',0xdde8f0,0);
+ for(const[p,q]of[[a,b],[b,a]])for(const c of p.cs||[])for(const n of q.as||[]){const t=PT[c+'|'+n];if(t)return R(1,t[2]+' 침전 생성',t[1],'양이온과 음이온이 만나 물에 잘 안 녹는 '+t[0]+'이 생겨서 '+t[2]+' 침전으로 가라앉아요. 침전 반응이에요.',t[3],0)}
+ const ac0=a.t=='a'?a:b.t=='a'?b:null,x0=ac0===a?b:a;
+ if(ac0&&x0.cb)return R(1,'이산화탄소 기포!','CO₃²⁻ (또는 HCO₃⁻) + H⁺ → H₂O + CO₂↑',x0.n+'의 탄산 이온이 산의 H⁺와 만나 물과 이산화탄소가 돼요. 보글보글 올라오는 기포가 CO₂예요.',0xf5fbff,1);
+ if(ac0&&x0.mo)return R(1,'산화물이 산에 녹아요',x0.mo.eq,x0.n+'(염기성 산화물)이 산과 반응해 물과 염이 돼요. 산화 환원이 아니라 산 염기 반응이에요.',x0.mo.c,0);
+ if(ac0&&x0.bs)return R(1,'산 염기 중화','H⁺ + OH⁻ → H₂O','산의 H⁺와 염기의 OH⁻가 만나 물이 돼요. 열이 나고 용액은 중성에 가까워져요.',0xe8f6ff,0);
+ const ind=a.ind?a:b.ind?b:null,z=ind===a?b:a;
+ if(ind){const k2=z.t=='a'?'a':z.bs||z.cb?'b':null;if(k2){const r=ID[ind.id][k2];return R(r[0],ind.n+': '+r[1],'H⁺, OH⁻ 농도에 따라 색소 구조가 변함',r[2],r[3],0)}}
+ const ac=a.t=='a'?a:b.t=='a'?b:null,x=ac===a?b:a;
+ if(ac&&x.id=='NaOH')return R(1,'산 염기 중화','H⁺ + OH⁻ → H₂O','산의 H⁺와 염기의 OH⁻가 만나 물이 돼요. 열이 나고 용액은 중성에 가까워져요.',0xe8f6ff,0);
+ if(ac&&x.id=='NaHCO3')return R(1,'이산화탄소 기포!','HCO₃⁻ + H⁺ → H₂O + CO₂↑','탄산수소 이온이 산의 H⁺와 만나 물과 이산화탄소로 변해요. 보글보글 올라오는 게 CO₂예요.',0xf5fbff,1);
+ if(ac&&x.id=='PP')return R(0,'색이 안 변해요','(색 변화 없음)','페놀프탈레인은 산성과 중성에선 무색이고 염기성에서만 분홍색이 돼요. 산이랑 섞으면 그대로 무색이에요.',0xf2f7fa,0);
+ return R(0,'반응 없음','(반응 없음)','섞어도 기체, 침전, 색 변화, 전자 이동 같은 반응의 증거가 없어요. 다른 조합을 시도해봐요!',0xdde8f0,0)}
+
+const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfe3ff);
+const cam=new THREE.PerspectiveCamera(70,1,.05,150);cam.rotation.order='YXZ';scene.add(cam);
+function rs(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8c4cc,.95));const dl=new THREE.DirectionalLight(0xfff6e0,.6);dl.position.set(-3,10,4);dl.castShadow=true;const sm=document.body.classList.contains('t')?1024:2048;dl.shadow.mapSize.set(sm,sm);Object.assign(dl.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:25});dl.shadow.bias=-.0006;scene.add(dl);
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+function bx(w,h,d,c,x,y,z,p){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(p||scene).add(m);return m}
+function tex(f,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)}
+const ft=tex(g=>{g.fillStyle='#e9eef2';g.fillRect(0,0,64,64);g.fillStyle='#c3cfd8';g.fillRect(0,0,32,32);g.fillRect(32,32,32,32)},64,64);
+ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(8,9);ft.magFilter=THREE.NearestFilter;
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(16,18),new THREE.MeshLambertMaterial({map:ft}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+bx(16,4,.3,0xf4f1e8,0,2,-9);bx(7.4,4,.3,0xf4f1e8,-4.3,2,9);bx(7.4,4,.3,0xf4f1e8,4.3,2,9);bx(1.2,1.6,.3,0xf4f1e8,0,3.2,9);bx(.3,1.2,16.6,0xf4f1e8,-8,.6,-.7);bx(.3,1.2,.2,0xf4f1e8,-8,.6,8.9);bx(.3,.6,18,0xf4f1e8,-8,3.7,0);[[-8.2,1.6],[-2.6,3.2],[2.6,3.2],[7.5,.2],[8.9,.2]].forEach(([z,l])=>bx(.3,2.2,l,0xf4f1e8,-8,2.3,z));bx(.3,1.1,1.2,0xf4f1e8,-8,2.85,8.2);bx(.3,4,18,0xf4f1e8,8,2,0);bx(16,.2,18,0xffffff,0,4,0).castShadow=false;
+[[-5.8,3.2],[0,2],[5.8,3.2]].forEach(([z,l])=>{const gw=new THREE.Mesh(new THREE.PlaneGeometry(l,2.2),new THREE.MeshPhongMaterial({color:0xd8f0ff,transparent:true,opacity:.18,shininess:100,specular:0xffffff,side:THREE.DoubleSide,depthWrite:false}));gw.rotation.y=Math.PI/2;gw.position.set(-7.98,2.3,z);scene.add(gw);[-l/2,l/2,0].forEach(o=>bx(.12,2.2,.07,0xdfe6ea,-7.98,2.3,z+o));[1.2,3.4,2.3].forEach(y=>bx(.12,.07,l,0xdfe6ea,-7.98,y,z));bx(.35,.06,l+.1,0xe8e4d8,-7.8,1.2,z);bx(.22,.22,.22,0xb5651d,-7.72,1.34,z+l/2-.4);bx(.3,.3,.3,0x3f9a3a,-7.72,1.62,z+l/2-.4)});
+{const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,200),M(0x86c765));gr.rotation.x=-Math.PI/2;gr.position.set(-90,-.03,0);scene.add(gr);const sun=new THREE.Mesh(new THREE.BoxGeometry(5,5,.5),new THREE.MeshBasicMaterial({color:0xfff2a0}));sun.position.set(-35,22,-15);sun.lookAt(0,1.6,0);scene.add(sun);[[-40,14,-20],[-55,17,10],[-38,12,28],[-60,15,-35]].forEach(([x,y,z])=>{for(let i=0;i<5;i++)bx(4+i%3*2,1.5,3+i%2*2,0xffffff,x+i*3-6,y+(i%2)*.8,z+(i%3)*2).castShadow=false});[[-24,-4],[-26,2],[-23,9],[-25,-9],[-27,12],[-22,-13],[-21,15],[-18,-14],[-17,16]].forEach(([x,z])=>{bx(.6,2.4,.6,0x7a5230,x,1.2,z);bx(2.6,1.6,2.6,0x3f9a3a,x,3.2,z);bx(1.6,1.2,1.6,0x4fb64a,x,4.5,z)})}
+for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4],[0,0]])bx(1.6,.08,.6,0xfffbd0,x,3.88,z).castShadow=false;
+bx(10.4,3.6,.1,0x7a5230,0,2.1,-8.87);
+const wb=new THREE.Mesh(new THREE.PlaneGeometry(10,3.3),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#1f4d3a';g.fillRect(0,0,1000,330);g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText('🧪 화학 공식 칠판',24,48);g.font='19px sans-serif';g.fillStyle='#bfefff';const L=['이온화 경향 (전자를 내주기 쉬운 순서)','Mg > Al > Zn > Fe > Pb > (H) > Cu > Ag','산화: 전자를 잃음 / 환원: 전자를 얻음','금속 + 산: Zn + 2H⁺ → Zn²⁺ + H₂↑','금속 치환: Fe + Cu²⁺ → Fe²⁺ + Cu','중화: H⁺ + OH⁻ → H₂O'],Rr=['탄산염 + 산: CO₃²⁻ + 2H⁺ → H₂O + CO₂↑','침전: Ag⁺ + Cl⁻ → AgCl↓ (흰색)','촉매: 2H₂O₂ → 2H₂O + O₂↑ (MnO₂, KI)','지시약: PP 염기=분홍 / BTB 산=노랑, 염기=파랑','pH = −log[H⁺]   n = CV   PV = nRT','샤를 법칙: V/T = 일정 (압력, 몰 수 일정)'];L.forEach((s,i)=>g.fillText(s,24,100+i*42));g.fillStyle='#ffe9a8';Rr.forEach((s,i)=>g.fillText(s,510,100+i*42))},1000,330)}));wb.position.set(0,2.1,-8.84);scene.add(wb);
+bx(2.4,2.4,1.2,0xb8c2cc,-6.6,1.2,-8.2);{const g=bx(2.2,1.2,.05,0x9fd8ff,-6.6,1.5,-7.58);g.material.transparent=true;g.material.opacity=.45}
+bx(5,.9,1.2,0x8a8f98,-5.5,.45,2);bx(5.1,.08,1.3,0x39424d,-5.5,.94,2);
+[[-7,0xff6b6b],[-6,0x6bd66b],[-5,0x6b9bff],[-4,0xffd24a]].forEach(([x,c])=>{bx(.35,.5,.35,c,x,1.23,2)});
+// shelf
+[.8,1.75,2.7].forEach(y=>bx(1.1,.1,14.6,0x8b5a2b,7.3,y,0));[-7.3,7.3].forEach(z=>bx(1.1,3,.1,0x6b4423,7.3,1.5,z));bx(.1,3.1,14.6,0x5a3a1e,7.82,1.55,0);
+function lab(it){const cv=document.createElement('canvas');cv.width=256;cv.height=96;const g=cv.getContext('2d');g.fillStyle='#000a';g.fillRect(0,0,256,96);g.fillStyle='#fff';g.textAlign='center';g.font='bold '+(it.n.length>6?26:34)+'px sans-serif';g.fillText(it.n,128,42);g.fillStyle='#9fe6ff';g.font='26px sans-serif';g.fillText(it.f,128,80);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));s.scale.set(.76,.285,1);s.position.y=.72;return s}
+function mk(it,l){const g=new THREE.Group();
+ if(it.k=='b'){bx(.34,.42,.34,it.c,0,.21,0,g);bx(.36,.12,.36,0xffffff,0,.2,0,g);bx(.2,.1,.2,0x333333,0,.47,0,g)}
+ else if(it.k=='i'){bx(.5,.16,.22,it.c,0,.08,0,g);bx(.4,.14,.2,it.c,0,.23,0,g)}
+ else{bx(.38,.38,.38,it.c,0,.19,0,g);bx(.06,.1,.06,it.id=='potato'?0x6b4a2b:0x3a7a2a,0,.42,0,g)}
+ if(l)g.add(lab(it));return g}
+const pick=[];
+IT.forEach((it,i)=>{const g=mk(it,true);g.position.set(7.3,.85+Math.floor(i/18)*.95,-6.8+(i%18)*.8);g.userData.it=it;scene.add(g);pick.push(g)});
+const bc=new THREE.Group();bc.position.set(-3,0,8.55);bc.rotation.y=Math.PI;bc.userData.book=1;scene.add(bc);pick.push(bc);
+bx(3,.1,.5,0x6b4423,0,.05,0,bc);bx(3,.1,.5,0x6b4423,0,2.55,0,bc);[-1.5,1.5].forEach(x=>bx(.1,2.6,.5,0x6b4423,x,1.3,0,bc));bx(3,2.6,.05,0x4a2f18,0,1.3,-.22,bc);[.85,1.65].forEach(y=>bx(2.9,.08,.5,0x7b5230,0,y,0,bc));
+const bcol=[0x2a7fff,0xe0793a,0x3aa860,0xd8332f,0x7a2f8a,0xf2c230,0x5a6a7a];
+[.1,.89,1.69].forEach((y,r)=>{let x=-1.35;for(let i=0;i<(r==1?8:11);i++){const w=.1+((i*7+r*3)%4)*.03,h=.45+((i*5+r)%4)*.07;bx(w,h,.32,bcol[(i+r*2)%7],x+w/2,y+h/2,0,bc);x+=w+.03}});
+bx(.24,.7,.34,0xffcc33,.7,1.24,.1,bc);bx(.26,.04,.36,0xb8860b,.7,1.4,.1,bc);
+const bl2=lab({n:'화학 반응식 책',f:'F로 펼치기'});bl2.scale.set(1.5,.56,1);bl2.position.set(0,3.05,0);bc.add(bl2);
+const gp=new THREE.MeshPhongMaterial({color:0xcfeaff,transparent:true,opacity:.25,shininess:90,specular:0xffffff,depthWrite:false,side:THREE.DoubleSide});
+function beaker(p,x,y,z,c,h,r){const g=new THREE.Group();g.position.set(x,y,z);const w=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14,1,true),gp);w.position.y=h/2;g.add(w);const l=new THREE.Mesh(new THREE.CylinderGeometry(r*.93,r*.93,h*.55,14),new THREE.MeshPhongMaterial({color:c,transparent:true,opacity:.7,shininess:50}));l.position.y=h*.28;g.add(l);const bt=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.02,14),gp);bt.position.y=.01;g.add(bt);p.add(g)}
+[[-7.2,0x8fd0ff,.5,.17],[-6.6,0xff9db0,.4,.15],[-3.8,0xa8e6a0,.45,.16],[-3.3,0xffe27a,.55,.18]].forEach(([x,c,h,r])=>beaker(scene,x,.98,1.65,c,h,r));
+function poster(t,ls,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.7),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#fffdf2';g.fillRect(0,0,480,340);g.fillStyle='#b3261e';g.fillRect(0,0,480,50);g.fillStyle='#fff';g.font='bold 28px sans-serif';g.fillText(t,16,36);g.fillStyle='#223';g.font='19px sans-serif';ls.forEach((s,i)=>g.fillText(s,16,86+i*40))},480,340)}));m.position.set(x,2.3,z);m.rotation.y=Math.PI/2;scene.add(m)}
+poster('산화 환원 반응식',['Zn + 2H⁺ → Zn²⁺ + H₂↑','Fe + Cu²⁺ → Fe²⁺ + Cu','Cu + 2Ag⁺ → Cu²⁺ + 2Ag','2Mg + CO₂ → 2MgO + C','2Fe³⁺ + 2I⁻ → 2Fe²⁺ + I₂','2Na + 2H₂O → 2NaOH + H₂↑'],-7.83,-2.5);
+poster('침전·산염기 반응식',['Ag⁺ + Cl⁻ → AgCl↓ (흰색)','Ba²⁺ + SO₄²⁻ → BaSO₄↓','Cu²⁺ + 2OH⁻ → Cu(OH)₂↓','H⁺ + OH⁻ → H₂O (중화)','CO₃²⁻ + 2H⁺ → H₂O + CO₂↑','Pb²⁺ + 2I⁻ → PbI₂↓ (노랑)'],-7.83,2.5);
+{const NG=['He','Ne','Ar','Kr'],AK=['Li','Be','Na','Mg','K','Ca'],MS=['B','Si','Ge','As'],NM=['H','C','N','O','F','P','S','Cl','Se','Br'],E='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr'.split(' ');const pt=new THREE.Mesh(new THREE.PlaneGeometry(4,1.45),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#fffdf2';g.fillRect(0,0,720,260);g.fillStyle='#223';g.font='bold 28px sans-serif';g.fillText('주기율표 (1~36번)',16,36);E.forEach((s,n)=>{const[c,r]=n==0?[0,0]:n==1?[17,0]:n<4?[n-2,1]:n<10?[n+8,1]:n<12?[n-10,2]:n<18?[n,2]:[n-18,3];g.fillStyle=NG.includes(s)?'#b0c8f0':AK.includes(s)?'#f2b0b0':MS.includes(s)?'#d8c0f0':NM.includes(s)?'#b0e0b0':n>=20&&n<=29?'#f0e0a0':'#f6d0a0';g.fillRect(c*40+1,50+r*52+1,38,50);g.fillStyle='#223';g.font='bold 19px sans-serif';g.fillText(s,c*40+6,50+r*52+32)})},720,260)}));pt.position.set(3.5,2.3,8.84);pt.rotation.y=Math.PI;scene.add(pt)}
+bx(.1,2.4,.34,0x5a3a1e,-.65,1.2,9);bx(.1,2.4,.34,0x5a3a1e,.65,1.2,9);bx(1.4,.1,.34,0x5a3a1e,0,2.42,9);
+const doorG=new THREE.Group();doorG.position.set(-.6,0,8.82);doorG.userData.door=1;scene.add(doorG);pick.push(doorG);
+bx(1.18,2.3,.08,0x9a6b3f,.59,1.15,0,doorG);bx(.9,.8,.09,0x8a5a30,.59,1.55,0,doorG);bx(.9,.8,.09,0x8a5a30,.59,.6,0,doorG);bx(.08,.08,.16,0xffd24a,1,1.1,0,doorG);
+const exs=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.36),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#17a34a';g.fillRect(0,0,240,72);g.fillStyle='#fff';g.font='bold 34px sans-serif';g.fillText('🚪 EXIT',50,48)},240,72)}));exs.position.set(0,2.8,8.84);exs.rotation.y=Math.PI;scene.add(exs);
+// A second 3D CCUS process laboratory immediately beyond the exit door.
+const processRoom=new THREE.Group();scene.add(processRoom);
+const floor2=new THREE.Mesh(new THREE.PlaneGeometry(15.5,18),new THREE.MeshLambertMaterial({color:0xdce6e8}));floor2.rotation.x=-Math.PI/2;floor2.position.set(0,-.015,18);floor2.receiveShadow=true;processRoom.add(floor2);
+function pbox(w,h,d,c,x,y,z){return bx(w,h,d,c,x,y,z,processRoom)}
+pbox(.3,4,18,0xe8edf0,-7.65,2,18);pbox(.3,4,18,0xe8edf0,7.65,2,18);pbox(15.5,4,.3,0xe8edf0,0,2,27);pbox(15.5,.18,18,0xffffff,0,4,18).castShadow=false;
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.25),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#173f48';g.fillRect(0,0,700,125);g.fillStyle='#fff';g.font='bold 48px sans-serif';g.fillText('CCUS 연구동',24,78)},700,125)}));sign.position.set(0,3.1,26.82);processRoom.add(sign);
+function pipe(x1,y1,z1,x2,y2,z2,color,r=.12){const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2),dir=new THREE.Vector3().subVectors(b,a);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),12),new THREE.MeshPhongMaterial({color,shininess:45}));mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());mesh.castShadow=true;processRoom.add(mesh);return mesh;}
+pbox(.65,3.8,.65,0x687783,-5.4,1.9,12.3);pbox(.9,.25,.9,0x46525d,-5.4,3.85,12.3);pipe(-5.4,2.4,12.3,-3.7,2.4,12.3,0x4b9bc7,.16);pipe(-3.7,2.4,12.3,-2.6,2.4,14.2,0x4b9bc7,.16);
+const tower=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,3.5,24),new THREE.MeshPhongMaterial({color:0x8bb9b2,transparent:true,opacity:.88,shininess:65}));tower.position.set(-2.6,1.95,15.5);tower.castShadow=true;processRoom.add(tower);
+const towerTop=new THREE.Mesh(new THREE.CylinderGeometry(.84,.84,.18,24),M(0x526b70));towerTop.position.set(-2.6,3.72,15.5);processRoom.add(towerTop);
+const towerWindow=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.55,24,1,true),new THREE.MeshPhongMaterial({color:0x62c5c0,transparent:true,opacity:.5,side:THREE.DoubleSide}));towerWindow.position.set(-2.6,1.6,15.5);processRoom.add(towerWindow);pipe(-2.6,3.8,15.5,-2.6,3.8,18,0x36a58a,.13);
+const regen=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,2.7,20),new THREE.MeshPhongMaterial({color:0xe6b86d,shininess:55}));regen.position.set(1,1.55,17.4);regen.castShadow=true;processRoom.add(regen);const regenTop=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.16,20),M(0x8d6940));regenTop.position.set(1,2.94,17.4);processRoom.add(regenTop);pipe(-1.8,2.5,15.5,.35,2.5,17.4,0x36a58a,.12);pipe(1,2.95,17.4,1,3.7,17.4,0x36a58a,.12);
+const storage=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,2.7,24),new THREE.MeshPhongMaterial({color:0x6d91c8,shininess:70}));storage.rotation.z=Math.PI/2;storage.position.set(4.4,1.2,19.5);storage.castShadow=true;processRoom.add(storage);pipe(1,3.7,17.4,3.2,3.7,17.4,0x36a58a,.12);pipe(3.2,3.7,17.4,3.2,1.9,19.5,0x36a58a,.12);
+pbox(2.2,.95,.9,0x35485a,2.5,.48,13.2);pbox(1.8,.12,.7,0x9ed9e8,2.5,1.02,13.2);
+const screenMat=new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#102a3a';g.fillRect(0,0,400,180);g.fillStyle='#7df2cb';g.font='bold 30px sans-serif';g.fillText('CO₂ CAPTURE',18,45);g.fillStyle='#fff';g.font='22px sans-serif';g.fillText('PROCESS MONITOR',18,90);g.fillStyle='#7df2cb';g.fillRect(18,120,270,14)},400,180)});const monitor=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.6),screenMat);monitor.position.set(2.5,1.58,12.72);processRoom.add(monitor);
+function label3d(txt,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.42),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#17323d';g.fillRect(0,0,440,84);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText(txt,220,55)},440,84),transparent:true,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,y,18);processRoom.add(m)}
+label3d('① 배출가스 유입',-5.2,3.5,12.3);label3d('② CO₂ 분리',-2.6,4.2,15.5);label3d('③ 흡수제 재생',1,3.8,17.4);
+label3d('④ CO₂ 저장',4.4,2.5,19.5);
+const LOG=new Set();function addLog(x){LOG.add(x)}
+const STN=[
+{n:'석회수 + 입김',f:'CO₂ 검출',c:0xf5f5ff,col:0xf4f4f4,t:'입김을 불어 넣었더니 석회수가 뿌옇게 변했어요',eq:'Ca(OH)₂ + CO₂ → CaCO₃↓ + H₂O',w:'날숨 속 CO₂가 석회수와 반응해 물에 안 녹는 탄산칼슘이 생겨요. 그래서 맑던 석회수가 뿌옇게 변해요. CO₂가 있는지 확인하는 기본 검출 원리예요.'},
+{n:'BTB + 입김',f:'CO₂의 산성',c:0x4fc7a0,col:0xffe84a,t:'초록색 BTB가 노란색으로 변했어요',eq:'CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻',w:'CO₂가 물에 녹으면 약한 산인 탄산이 돼서 용액이 산성으로 변하고 BTB는 노란색이 돼요. 흡수제가 CO₂를 잡아두는 것도 물속 화학 평형과 관련 있어요.'},
+{n:'탄산음료 가열',f:'기체의 용해도',c:0xd8a050,col:0xe8c27a,t:'따뜻해지니 거품이 더 많이 올라와요',eq:'CO₂(aq) ⇌ CO₂(g)',w:'온도가 높을수록 기체는 액체에 덜 녹아요. 그래서 CO₂ 흡수는 낮은 온도, 흡수제 재생(CO₂ 떼어내기)은 높은 온도에서 해요. 앞에서 본 CCUS 흡수·재생 단계의 핵심 원리예요.'},
+{n:'식초 + 베이킹소다',f:'CO₂ 활용',c:0xfff3d0,col:0xfffbe8,t:'만들어진 CO₂가 풍선을 부풀렸어요',eq:'NaHCO₃ + CH₃COOH → CH₃COONa + H₂O + CO₂↑',w:'만든 CO₂를 버리지 않고 모으면 풍선, 탄산 음료, 건축 자재 같은 곳에 활용할 수 있어요. CCUS의 U(활용)를 작은 규모로 체험한 거예요.'}];
+const stDone=new Set();
+STN.forEach((s,i)=>{const g=new THREE.Group();g.position.set(-5.7+i*3.8,0,24.4);g.userData.st=i;processRoom.add(g);pick.push(g);
+ bx(2,.9,.9,0x35485a,0,.45,0,g);bx(2.1,.08,1,0xdfe6ea,0,.92,0,g);
+ const fl=new THREE.Mesh(new THREE.CylinderGeometry(.14,.32,.6,14),gp);fl.position.set(0,1.25,0);g.add(fl);
+ const q=new THREE.Mesh(new THREE.CylinderGeometry(.2,.29,.26,14),new THREE.MeshPhongMaterial({color:s.c,transparent:true,opacity:.7}));q.position.set(0,1.08,0);g.add(q);s.lq=q;
+ const lb=lab({n:s.n,f:s.f});lb.scale.set(1.5,.56,1);lb.position.set(0,2.2,0);g.add(lb)});
+function runStation(i){const s=STN[i];if(busy)return;busy=true;toast('실험 중...');s.lq.material.color.set(s.c);
+ setTimeout(()=>{s.lq.material.color.set(s.col);stDone.add(i);addLog('[현장 실험] '+s.n+' → '+s.t+' | '+s.eq);
+  $('snb').textContent='🔬 현장 실험 기록';$('snt').textContent=s.n+': '+s.t;$('sne').textContent=s.eq;$('snw').textContent=s.w;$('sn').style.display='flex';
+  if(!s.got){s.got=1;score+=10}upd()},900)}
+$('snx').onclick=()=>{$('sn').style.display='none';busy=false};
+bx(.34,2.3,.1,0x5a3a1e,-8,1.15,7.55);bx(.34,2.3,.1,0x5a3a1e,-8,1.15,8.85);bx(.34,.1,1.3,0x5a3a1e,-8,2.35,8.2);
+const natG=new THREE.Group();natG.position.set(-7.86,0,7.6);natG.userData.nat=1;scene.add(natG);pick.push(natG);
+bx(.08,2.3,1.18,0x5aa05a,0,1.15,.59,natG);bx(.09,.8,.9,0x4a8a4a,0,1.55,.59,natG);bx(.09,.8,.9,0x4a8a4a,0,.6,.59,natG);bx(.16,.08,.08,0xffd24a,0,1.1,1,natG);
+{const ns=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.34),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#2f8f46';g.fillRect(0,0,240,68);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.fillText('🌿 자연 정원',24,46)},240,68)}));ns.position.set(-7.84,2.85,8.2);ns.rotation.y=Math.PI/2;scene.add(ns)}
+function walk(x,z){
+ if(z>=9.35)return x>-6.8&&x<6.8&&z<23.5;
+ if(x<=-7.2){if(x>-8.5)return natA>.8&&z>7.75&&z<8.65;return x>-21&&z>-12&&z<15}
+ if(z>7.9)return (doorA>.8&&Math.abs(x)<.5&&z<9.35)||(x<-5.2&&z<8.65);
+ return !blocked(x,z)}
+const gar={w:0,h:0,can:0,seed:0};let wTot=0;
+const SEEDS=[{n:'상추',T:14,f:'🥬 상추 수확! 식물은 광합성으로 CO₂를 흡수해 포도당을 만들어요.'},{n:'토마토',T:20,f:'🍅 토마토 수확! 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ (빛에너지)'},{n:'해바라기',T:24,f:'🌻 해바라기 활짝! 식물이 자라려면 물, CO₂, 질소 같은 양분이 필요해요.'}];
+const hit=g=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.position.y=.3;g.add(m)};
+const plots=[];
+[-12,-15.5].forEach(x=>[3,6.5,10].forEach(z=>{const g=new THREE.Group();g.position.set(x,0,z);g.userData.plot=plots.length;scene.add(g);pick.push(g);bx(1.6,.14,1.6,0x6b4423,0,.07,0,g);bx(1.7,.05,.1,0x8b5a2b,0,.16,.85,g);bx(1.7,.05,.1,0x8b5a2b,0,.16,-.85,g);bx(.1,.05,1.6,0x8b5a2b,.85,.16,0,g);bx(.1,.05,1.6,0x8b5a2b,-.85,.16,0,g);hit(g);plots.push({g,s:0,t0:0,ty:0,pl:null})}));
+for(let i=0;i<22;i++){const x=-10.6-((i*53)%85)/10,z=-8+((i*71)%220)/10;
+ if([-12,-15.5].some(a=>Math.abs(x-a)<1.5)&&[3,6.5,10].some(a=>Math.abs(z-a)<1.5))continue;if(Math.abs(x+10)<1.1&&(Math.abs(z-4)<1.3||Math.abs(z-13)<1.3))continue;
+ const g=new THREE.Group();g.position.set(x,0,z);g.userData.weed=i;bx(.05,.3,.05,0x2f8f2f,0,.15,0,g);bx(.05,.25,.05,0x3fae3a,.08,.12,.03,g).rotation.z=-.4;bx(.05,.22,.05,0x37a034,-.07,.1,-.04,g).rotation.z=.4;hit(g);scene.add(g);pick.push(g);wTot++}
+const crate=new THREE.Group();crate.position.set(-10,0,4);crate.userData.seed=1;scene.add(crate);pick.push(crate);bx(.9,.5,.6,0x9a6b3f,0,.25,0,crate);[0xe04b4b,0x4bb04b,0xffd24a].forEach((c,i)=>bx(.15,.1,.15,c,-.25+i*.25,.55,0,crate));
+{const l=lab({n:'씨앗 상자',f:'F로 씨앗 고르기'});l.scale.set(1.2,.45,1);l.position.set(0,1.3,0);crate.add(l)}
+const barrel=new THREE.Group();barrel.position.set(-10,0,13);barrel.userData.tap=1;scene.add(barrel);pick.push(barrel);
+{const bm=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.9,12),M(0x3a7bff));bm.position.y=.45;bm.castShadow=true;barrel.add(bm);bx(.1,.1,.3,0x888888,.3,.8,0,barrel);const l=lab({n:'물통',f:'F로 물 받기'});l.scale.set(1.2,.45,1);l.position.set(0,1.5,0);barrel.add(l)}
+function mkPlant(ty){const g=new THREE.Group();bx(.06,ty==2?1:.6,.06,0x3a9a3a,0,ty==2?.5:.3,0,g);
+ if(ty==0){for(let i=0;i<6;i++)bx(.32,.06,.2,i%2?0x58c25a:0x3fae3a,Math.cos(i*1.05)*.18,.1+i*.02,Math.sin(i*1.05)*.18,g).rotation.y=-i*1.05}
+ else{for(let i=0;i<4;i++)bx(.3,.05,.16,0x3fae3a,Math.cos(i*1.6)*.16,.2+i*.12,Math.sin(i*1.6)*.16,g).rotation.y=-i*1.6}
+ const fr=[];if(ty==1)for(let i=0;i<3;i++)fr.push(bx(.15,.15,.15,0xe03a2f,Math.cos(i*2.1)*.17,.3+i*.1,Math.sin(i*2.1)*.17,g));
+ if(ty==2){fr.push(bx(.42,.42,.07,0xffcf2a,0,1.05,0,g));fr.push(bx(.22,.22,.09,0x6b4423,0,1.05,.02,g))}
+ fr.forEach(f=>f.visible=false);g.userData.fr=fr;return g}
+function plotAct(i){const p=plots[i];
+ if(p.s==0){p.ty=gar.seed;p.pl=mkPlant(p.ty);p.pl.position.y=.14;p.pl.scale.setScalar(.2);p.g.add(p.pl);p.s=1;toast(SEEDS[p.ty].n+' 씨앗을 심었어요! 물을 주세요 💧')}
+ else if(p.s==1){if(!gar.can)return toast('물이 필요해요! 물통에서 F로 물을 받아요');gar.can=0;p.s=2;p.t0=performance.now();toast('💧 물을 줬어요. 자라는 중...');upd()}
+ else if(p.s==2)toast('자라는 중 '+Math.round(Math.min(1,(performance.now()-p.t0)/1000/SEEDS[p.ty].T)*100)+'%');
+ else{p.g.remove(p.pl);p.pl=null;p.s=0;gar.h++;score+=10;toast(SEEDS[p.ty].f);addLog('[정원] '+SEEDS[p.ty].f);upd()}}
+function pullWeed(g){scene.remove(g);pick.splice(pick.indexOf(g),1);gar.w++;score++;toast('🌿 잡초 뽑기! '+gar.w+'/'+wTot);if(gar.w==wTot){score+=20;addLog('[정원] 잡초를 모두 뽑아 정원을 정리함');toast('✨ 정원 정리 완료! +20점')}upd()}
+const pcG=new THREE.Group();pcG.position.set(3.6,0,-7.6);pcG.userData.pc=1;scene.add(pcG);pick.push(pcG);
+bx(2,.12,.9,0x9a6b3f,0,.84,0,pcG);[[-.9,-.35],[.9,-.35],[-.9,.35],[.9,.35]].forEach(([x,z])=>bx(.1,.8,.1,0x6b4423,x,.4,z,pcG));
+bx(.95,.62,.08,0x22262c,0,1.38,-.15,pcG);bx(.14,.3,.1,0x22262c,0,1.0,-.15,pcG);bx(.9,.04,.32,0xdfe6ea,0,.92,.2,pcG);bx(.4,.7,.5,0x3a4452,.7,.35,0,pcG);
+{const sc=new THREE.Mesh(new THREE.PlaneGeometry(.82,.5),new THREE.MeshBasicMaterial({map:tex(g=>{g.fillStyle='#0f2a4a';g.fillRect(0,0,328,200);g.fillStyle='#7cc4ff';g.font='bold 40px sans-serif';g.fillText('ChemPedia',24,80);g.fillStyle='#fff';g.font='22px sans-serif';g.fillText('화학 백과사전',24,120);g.fillStyle='#7df2cb';g.fillRect(24,140,200,10)},328,200)}));sc.position.set(0,1.38,-.105);pcG.add(sc);
+ const l=lab({n:'화학 백과사전 PC',f:'F로 켜기'});l.scale.set(1.5,.56,1);l.position.set(0,2.2,0);pcG.add(l)}
+const CON=[
+['원자와 원소','원자는 물질을 이루는 기본 입자예요. 같은 종류의 원자로만 이루어진 물질의 종류를 원소라고 하고, 지금까지 118가지가 알려져 있어요.','atom element'],
+['분자와 이온','분자는 원자들이 결합한 독립된 입자(H₂O, CO₂)이고, 이온은 전자를 잃거나 얻어 전하를 띤 입자(Na⁺, Cl⁻)예요.','molecule ion'],
+['이온 결합','금속이 전자를 내주고 비금속이 전자를 받아 생긴 양이온과 음이온이 정전기적 인력으로 결합해요. 예: NaCl, MgO','ionic'],
+['공유 결합','비금속 원자들이 전자를 공유해서 만드는 결합이에요. 예: H₂O, CO₂, CH₄','covalent'],
+['금속 결합','금속 양이온 사이를 자유 전자가 돌아다니며 결합해요. 그래서 금속은 전기와 열을 잘 전달하고 잘 펴져요.','metallic'],
+['주기율표','원소를 원자 번호 순으로 배열한 표예요. 세로줄(족)이 같으면 화학적 성질이 비슷해요.','periodic table'],
+['전기 음성도','결합한 원자가 전자를 끌어당기는 정도예요. 플루오린(F)이 가장 커요.','electronegativity'],
+['몰과 아보가드로수','1몰은 입자 6.02×10²³개예요. 물질 1몰의 질량은 화학식량에 g을 붙인 값이에요(H₂O 1몰 = 18 g).','mol avogadro'],
+['화학 반응식','반응물과 생성물을 화학식으로 나타내고, 계수로 양쪽의 원자 수를 맞춰요. 예: 2H₂ + O₂ → 2H₂O','equation'],
+['질량 보존 법칙','화학 반응 전후에 원자의 종류와 수는 변하지 않아서 전체 질량도 같아요.','conservation'],
+['산과 염기','산은 물에서 H⁺를 내놓고, 염기는 OH⁻를 내놓아요(아레니우스 정의).','acid base'],
+['pH','pH = −log[H⁺]예요. 7은 중성, 7보다 작으면 산성, 크면 염기성이고 1 차이는 H⁺ 농도 10배 차이예요.','ph'],
+['중화 반응','산의 H⁺와 염기의 OH⁻가 만나 물이 되는 반응이에요(H⁺ + OH⁻ → H₂O). 열이 나와요.','neutralization'],
+['지시약','산성과 염기성에서 색이 달라지는 물질이에요. 페놀프탈레인은 염기에서 분홍, BTB는 산에서 노랑·염기에서 파랑이에요.','indicator btb'],
+['산화와 환원','산화는 전자를 잃는 것, 환원은 전자를 얻는 것이고 항상 동시에 일어나요. 전자를 주는 물질이 환원제예요.','redox oxidation reduction'],
+['이온화 경향','금속이 양이온이 되려는 경향이에요. K > Ca > Na > Mg > Al > Zn > Fe > Pb > (H) > Cu > Ag > Au 순서예요.','activity series'],
+['금속 치환 반응','이온화 경향이 큰 금속이 작은 금속의 이온을 내쫓고 금속으로 석출시켜요. 예: Fe + Cu²⁺ → Fe²⁺ + Cu','displacement'],
+['침전 반응','두 수용액을 섞었을 때 물에 안 녹는 고체가 생기는 반응이에요. 예: Ag⁺ + Cl⁻ → AgCl↓','precipitation'],
+['용해도','일정한 온도에서 용매 100 g에 최대로 녹는 용질의 양이에요. 고체는 대개 온도가 높을수록 더 녹고, 기체는 덜 녹아요.','solubility'],
+['몰 농도','용액 1 L 속에 녹아 있는 용질의 몰 수예요. M = n / V','molarity concentration'],
+['촉매','반응 속도를 바꾸지만 자신은 반응 전후에 변하지 않는 물질이에요. 활성화 에너지를 낮춰요. 예: MnO₂, 효소(카탈레이스)','catalyst enzyme'],
+['활성화 에너지','반응이 시작되려면 넘어야 하는 최소한의 에너지 장벽이에요.','activation energy'],
+['반응 속도','농도가 높을수록, 온도가 높을수록, 표면적이 넓을수록, 촉매가 있을수록 빨라져요.','rate'],
+['발열 반응과 흡열 반응','발열 반응은 열을 내놓고(연소, 중화), 흡열 반응은 열을 흡수해요(광합성).','exothermic endothermic'],
+['화학 평형','정반응과 역반응의 속도가 같아서 농도가 변하지 않는 것처럼 보이는 상태예요.','equilibrium'],
+['르샤틀리에 원리','평형 상태에서 농도, 온도, 압력을 바꾸면 그 변화를 줄이는 쪽으로 평형이 이동해요.','le chatelier'],
+['이상 기체 방정식','PV = nRT 예요. 압력, 부피, 몰 수, 절대 온도 사이의 관계를 나타내요.','ideal gas'],
+['샤를 법칙과 보일 법칙','샤를 법칙: 압력이 일정하면 V/T가 일정해요(T는 켈빈). 보일 법칙: 온도가 일정하면 PV가 일정해요.','charles boyle'],
+['전기 분해','전기 에너지로 비자발적인 산화 환원 반응을 일으켜 물질을 분해해요. 예: 2H₂O → 2H₂ + O₂','electrolysis'],
+['화학 전지','산화 환원 반응에서 나오는 전자의 흐름으로 전기를 얻는 장치예요. 다니엘 전지, 리튬 이온 전지, 소듐 이온 전지 등이 있어요.','battery cell'],
+['연소','물질이 산소와 빠르게 반응하며 열과 빛을 내는 반응이에요. 탄화수소 + O₂ → CO₂ + H₂O','combustion'],
+['광합성','식물이 빛에너지로 CO₂와 물에서 포도당을 만들어요. 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂','photosynthesis'],
+['탄화수소','탄소와 수소로만 이루어진 화합물이에요. 알케인(CH₄), 알켄(C₂H₄), 알카인(C₂H₂)이 있어요.','hydrocarbon'],
+['동소체','같은 원소로 이루어졌지만 구조가 다른 물질이에요. 다이아몬드와 흑연, O₂와 O₃가 있어요.','allotrope'],
+['증류','끓는점 차이로 액체 혼합물을 분리해요. 정유 공장에서 원유를 분리할 때 써요.','distillation'],
+['흡수 공정','기체 혼합물을 액체에 접촉시켜 특정 성분만 녹여 분리해요. CCUS의 CO₂ 포집에 쓰여요.','absorption'],
+['CCUS','CO₂를 포집(Capture)하고 활용(Utilization)하거나 저장(Storage)해서 대기 중 배출을 줄이는 기술이에요.','ccus carbon capture'],
+['하버-보슈법','N₂ + 3H₂ ⇌ 2NH₃ 로 암모니아를 대량 생산해요. 고온·고압과 철 촉매를 쓰고, 비료 생산의 바탕이 된 화학공학의 대표 사례예요.','haber bosch ammonia'],
+['화학공학','화학 반응과 물질 변환을 대규모로 안전하고 경제적으로 해내는 공정을 설계하는 학문이에요. 반응기, 분리, 열전달, 최적화를 다뤄요.','chemical engineering'],
+['MSDS','물질안전보건자료예요. 화학 물질의 위험성과 안전한 취급 방법이 적혀 있어요.','msds safety'],
+['산성비','황산화물과 질소산화물이 빗물에 녹아 pH 5.6보다 낮아진 비예요.','acid rain'],
+['온실 효과','CO₂, CH₄ 같은 기체가 지구의 적외선을 흡수해서 지구를 따뜻하게 하는 현상이에요.','greenhouse']];
+let PCI=null,pcF='all';
+const NORM=s=>String(s).toLowerCase().replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/[ ⁺⁻²³+→⇌↑↓()·,]/g,'');
+function buildPC(){PCI=[];CON.forEach(c=>PCI.push({f:'c',t:c[0],d:c[1],k:NORM(c[0]+(c[2]||''))}));
+ const kind=it=>it.t=='m'?'금속 원소':it.t=='a'?'산성 물질':it.t=='s'?'염 (금속 양이온을 내는 물질)':it.bs?'염기성 물질':it.ind?'지시약 (산·염기에서 색이 변함)':it.k=='f'?'과일·식물 재료':'일반 시약';
+ IT.forEach(it=>{const rs=[];IT.forEach(o=>{if(o!==it){const r=react(it,o);if(r.ok&&!r.dr)rs.push(o.n+' → '+r.t+' · '+r.eq)}});PCI.push({f:'s',t:it.n+' ('+it.f+')',d:kind(it)+' · 이 게임에서 일으키는 반응 '+rs.length+'가지',r:rs,k:NORM(it.n+it.f+it.id)})});
+ for(let i=0;i<IT.length;i++)for(let j=i+1;j<IT.length;j++){const r=react(IT[i],IT[j]);if(r.ok&&!r.dr)PCI.push({f:'r',t:IT[i].n+' + '+IT[j].n+' → '+r.t,d:r.eq+'\n'+r.w,k:NORM(IT[i].n+IT[j].n+IT[i].f+IT[j].f+IT[i].id+IT[j].id+r.t)})}}
+function doSearch(){if(!PCI)buildPC();const q=$('pcq').value.trim();const tk=q.split(/[ +]+/).filter(Boolean).map(NORM).filter(Boolean);
+ let L=PCI.filter(e=>(pcF=='all'||e.f==pcF)&&tk.every(t=>e.k.includes(t)));const tot=L.length;if(!q)L=L.filter(e=>e.f=='c').slice(0,12);L=L.slice(0,40);
+ const head=q?'<p style="color:#7fb0ff">검색 결과 '+tot+'개'+(tot>40?' (위 40개만 표시)':'')+'</p>':'<p style="color:#7fb0ff">개념·물질·반응을 검색해 보세요. 아래는 대표 개념이에요.</p>';
+ const body=L.map(e=>'<div class="pr"><b>'+e.t+'</b><p>'+e.d+'</p>'+(e.r&&e.r.length?'<ul style="margin:4px 0;padding-left:18px">'+e.r.slice(0,10).map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+'</div>').join('');
+ $('pcr').innerHTML=head+(body||'<p>검색 결과가 없어요 😢</p>')}
+/*HG*/
+const CH='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JU='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',JO=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const VC={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'},TC={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+let hb='',hs=null;
+function synth(q){if(!q.l)return q.v||'';if(!q.v)return q.l;return String.fromCharCode(0xAC00+(CH.indexOf(q.l)*21+JU.indexOf(q.v))*28+(q.t?JO.indexOf(q.t):0))}
+function flush(){if(hs){hb+=synth(hs);hs=null}}
+function hin(j){
+ if(JU.includes(j)){
+  if(hs&&hs.t){const sp=Object.entries(TC).find(e=>e[1]==hs.t);let nl;if(sp){hs.t=sp[0][0];nl=sp[0][1]}else{nl=hs.t;hs.t=null}flush();hs={l:nl,v:j}}
+  else if(hs&&hs.v){const c=VC[hs.v+j];if(c)hs.v=c;else{flush();hb+=j}}
+  else if(hs&&hs.l)hs.v=j;
+  else hb+=j}
+ else{
+  if(hs&&hs.v){
+   if(hs.t){const c=TC[hs.t+j];if(c)hs.t=c;else{flush();hs={l:j}}}
+   else if(JO.indexOf(j)>0)hs.t=j;
+   else{flush();hs={l:j}}}
+  else{flush();hs={l:j}}}}
+function hbs(){if(hs){if(hs.t){const sp=Object.entries(TC).find(e=>e[1]==hs.t);hs.t=sp?sp[0][0]:null}else if(hs.v){const sp=Object.entries(VC).find(e=>e[1]==hs.v);hs.v=sp?sp[0][0]:null}else hs=null}else hb=hb.slice(0,-1)}
+/*HGE*/
+const KR=[['ㅂ','ㅈ','ㄷ','ㄱ','ㅅ','ㅛ','ㅕ','ㅑ','ㅐ','ㅔ'],['ㅁ','ㄴ','ㅇ','ㄹ','ㅎ','ㅗ','ㅓ','ㅏ','ㅣ'],['⇧','ㅋ','ㅌ','ㅊ','ㅍ','ㅠ','ㅜ','ㅡ','⌫']],
+ EN=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫']],NUM=['1','2','3','4','5','6','7','8','9','0'],SH={'ㅂ':'ㅃ','ㅈ':'ㅉ','ㄷ':'ㄸ','ㄱ':'ㄲ','ㅅ':'ㅆ','ㅐ':'ㅒ','ㅔ':'ㅖ'};
+let kbL='kr',kbS=false;
+function drawKb(){const k=$('kb');k.innerHTML='';[NUM,...(kbL=='kr'?KR:EN)].forEach(r=>{const d=document.createElement('div');r.forEach(c=>{const b=document.createElement('button');b.textContent=kbS&&kbL=='en'&&/[a-z]/.test(c)?c.toUpperCase():kbS&&SH[c]?SH[c]:c;if(c=='⇧'&&kbS)b.className='a';b.onclick=()=>kbKey(c);d.appendChild(b)});k.appendChild(d)});
+ const d=document.createElement('div');[['한/영',''],['+',''],['스페이스','w'],['지우기','']].forEach(([c,cl])=>{const b=document.createElement('button');b.textContent=c;if(cl)b.className=cl;b.onclick=()=>kbKey(c);d.appendChild(b)});k.appendChild(d)}
+function kbKey(c){
+ if(c=='⇧'){kbS=!kbS;drawKb();return}
+ if(c=='한/영'){flush();kbL=kbL=='kr'?'en':'kr';kbS=false;drawKb();return}
+ if(c=='⌫')hbs();else if(c=='지우기'){hb='';hs=null}else if(c=='스페이스'){flush();hb+=' '}
+ else if(kbL=='kr'&&(JU.includes(c)||CH.includes(c)))hin(kbS&&SH[c]?SH[c]:c);
+ else{flush();hb+=(kbS&&/[a-z]/.test(c)?c.toUpperCase():c)}
+ if(kbS){kbS=false;drawKb()}
+ $('pcq').value=hb+(hs?synth(hs):'');doSearch()}
+if(document.body.classList.contains('t'))$('pcq').setAttribute('inputmode','none');
+drawKb();
+function pcOpen(){if(!PCI)buildPC();busy=true;$('pc').style.display='flex';$('pcq').value='';hb='';hs=null;pcF='all';document.querySelectorAll('#pcc button').forEach(x=>x.classList.toggle('on',x.dataset.f=='all'));doSearch();if(!document.body.classList.contains('t'))$('pcq').focus()}
+function pcClose(){const q=$('pcq').value.trim();if(q.length>1)addLog('[백과사전 검색] '+q);$('pc').style.display='none';busy=false;$('pcq').blur()}
+$('pcx').onclick=pcClose;$('pcq').oninput=()=>{hb=$('pcq').value;hs=null;doSearch()};
+document.querySelectorAll('#pcc button').forEach(b=>b.onclick=()=>{pcF=b.dataset.f;document.querySelectorAll('#pcc button').forEach(x=>x.classList.toggle('on',x===b));doSearch()});
+addEventListener('keydown',e=>{if(e.code=='Escape'&&$('pc').style.display=='flex')pcClose()});
+
+// Animated gas particles. Blue = mixed exhaust gas, green = separated CO2.
+const exhaustParticles=[],co2Particles=[];
+function makeParticle(color,r,parent){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),new THREE.MeshPhongMaterial({color,emissive:color,emissiveIntensity:.22}));
+ m.castShadow=true;parent.add(m);return m;
+}
+for(let i=0;i<12;i++){const q=makeParticle(0x4aa6df,.105,processRoom);q.visible=false;exhaustParticles.push(q)}
+for(let i=0;i<10;i++){const q=makeParticle(0x27c995,.13,processRoom);q.visible=false;co2Particles.push(q)}
+// A warm glow inside the regeneration vessel turns on during stage 3.
+const regenGlow=new THREE.PointLight(0xffa43b,0,5);regenGlow.position.set(1,1.5,17.4);processRoom.add(regenGlow);
+const tankGlow=new THREE.PointLight(0x42d8b0,0,4);tankGlow.position.set(4.4,1.2,19.5);processRoom.add(tankGlow);
+
+// desk + flask
+const desk=new THREE.Group();desk.position.set(0,0,-2);desk.userData.desk=1;scene.add(desk);pick.push(desk);
+bx(4,.15,1.8,0x2d3640,0,.925,0,desk);[[-1.8,-.75],[1.8,-.75],[-1.8,.75],[1.8,.75]].forEach(([x,z])=>bx(.2,.85,.2,0x6b4423,x,.425,z,desk));
+const fk=new THREE.Group();fk.position.set(0,1,0);desk.add(fk);
+[[-1.5,0x8fd0ff,.5,.17,-.35],[-.95,0xff9db0,.4,.15,.35],[1,0xa8e6a0,.45,.16,.35],[1.5,0xffe27a,.55,.18,-.3]].forEach(([x,c,h,r,z])=>beaker(desk,x,1,z,c,h,r));
+const gm=new THREE.MeshPhongMaterial({color:0xcfeaff,transparent:true,opacity:.28,shininess:90,specular:0xffffff,depthWrite:false});
+const gl=new THREE.Mesh(new THREE.CylinderGeometry(.12,.4,.6,16),gm);gl.position.y=.3;fk.add(gl);
+const nk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.3,16),gm);nk.position.y=.75;fk.add(nk);
+const lq=new THREE.Mesh(new THREE.CylinderGeometry(.27,.35,.18,16),new THREE.MeshPhongMaterial({color:0x9fd8ff,transparent:true,opacity:.62,shininess:60,depthWrite:false}));lq.position.y=.14;lq.visible=false;fk.add(lq);
+const bub=[];for(let i=0;i<20;i++){const b=bx(.09,.09,.09,0xffffff,0,0,0,fk);b.visible=false;bub.push(b)}
+const pp=[];for(let i=0;i<24;i++){const b=bx(.05,.05,.05,0xffffff,0,0,0,fk);b.visible=false;pp.push(b)}
+let con=[],chunks=[],busy=false,started=false,bb=0,hands=[null,null],hm=[null,null];
+let lastR=0,rt=0,fx=null,fxT=0,dp=[],c0=null,c1=null,okN=0,tryN=0,doorA=0,doorT=0,exited=false,natA=0,natT=0,inOut=false;
+const rects=[[-2.35,2.35,-3.2,-.8],[-8,-2.7,1.1,2.9],[-7.9,-5.3,-8,-7.2],[2.5,4.8,-8.4,-7.0]];
+function blocked(x,z){if(x<-7.2||x>6.1||z<-8.3||(z>7.9&&!(doorA>.8&&Math.abs(x)<.5&&z<10.5)))return true;return rects.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])}
+// hands
+function setHand(i){if(hm[i]){cam.remove(hm[i]);hm[i]=null}if(hands[i]){const g=mk(hands[i],false);g.scale.setScalar(.85);g.position.set(i?.38:-.38,-.38,-.65);g.rotation.y=.5;cam.add(g);hm[i]=g}upd()}
+function upd(){$('st').innerHTML='🖐 왼손: '+(hands[0]?hands[0].n:'-')+'<br>🤚 오른손: '+(hands[1]?hands[1].n:'-')+'<br>🧪 플라스크: '+(con.length?con.map(c=>c.n).join(' + '):'비어있음')+'<br>📋 의뢰: '+OR[oi].t+' ('+score+'점)<br>🔬 현장 실험 '+stDone.size+'/4<br>🌱 잡초 '+gar.w+'/'+wTot+' · 수확 '+gar.h+' · 씨앗 '+SEEDS[gar.seed].n+(gar.can?' · 💧':'')}
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1800)}
+const ray=new THREE.Raycaster();
+function look(){ray.setFromCamera({x:0,y:0},cam);const h=ray.intersectObjects(pick,true)[0];if(!h||h.distance>3.8)return null;let o=h.object;while(o){if(o.userData.st!==undefined)return{st:o.userData.st};if(o.userData.pc)return{pc:1};if(o.userData.nat)return{nat:1};if(o.userData.weed!==undefined)return{weed:o};if(o.userData.plot!==undefined)return{plot:o.userData.plot};if(o.userData.seed)return{seed:1};if(o.userData.tap)return{tap:1};if(o.userData.door)return{door:1};if(o.userData.book)return{book:1};if(o.userData.it)return{it:o.userData.it};if(o.userData.desk)return{desk:1};o=o.parent}return null}
+function act(){if(!started||busy)return;const h=look();if(!h)return;
+ if(h.it){const i=hands.indexOf(null);if(i<0)return toast('양손이 가득 찼어요! G로 내려놓기');hands[i]=h.it;setHand(i)}
+ else if(h.pc)pcOpen();else if(h.nat)natT=natT?0:1;else if(h.weed!==undefined)pullWeed(h.weed);else if(h.plot!==undefined)plotAct(h.plot);else if(h.seed){gar.seed=(gar.seed+1)%3;toast('씨앗 선택: '+SEEDS[gar.seed].n);upd()}else if(h.tap){gar.can=1;toast('💧 물을 가득 담았어요');upd()}else if(h.st!==undefined)runStation(h.st);else if(h.door)doorT=doorT?0:1;else if(h.book)openBook();else pour()}
+function pour(){const idx=[0,1].filter(i=>hands[i]);if(!idx.length)return toast('손에 든 게 없어요! 선반에서 F로 집어요');
+ if(con.length>=2)return toast('플라스크가 가득! 치우기(R)를 눌러요');
+ const lc=[];for(const i of idx){if(con.length>=2)break;const it=hands[i];con.push(it);hands[i]=null;setHand(i);
+  if(it.k=='b'){lq.visible=true;lq.material.color.set(it.c)}else if(it.t=='m'||it.k=='i'){const c=bx(.07,.45,.07,it.c,(Math.random()-.5)*.12+.05,.28,(Math.random()-.5)*.12,fk);c.rotation.z=-.3;c.userData.rod=1;chunks.push(c)}else{const c=bx(.14,.14,.14,it.c,(Math.random()-.5)*.25,.1,(Math.random()-.5)*.25,fk);chunks.push(c)}}
+ if(con.length==2&&con.every(c=>c.k=='b')){lq.material.color.set(new THREE.Color(con[0].c).lerp(new THREE.Color(con[1].c),.5))}
+ upd();if(con.length==2){busy=true;toast('섞는 중...');setTimeout(done,1300)}else toast('하나 더 넣어봐요!')}
+function done(){const r=react(con[0],con[1]);lq.visible=true;c0=lq.material.color.clone();c1=new THREE.Color(r.c);bb=r.b?1:0;if(r.eq.includes('↓')){c1.set(0xcfe2f0);pp.forEach(b=>b.material.color.set(r.c))}
+ const mm=con.find(c=>c.t=='m'),ss=con.find(c=>c.t=='s'),rod=chunks.find(c=>c.userData.rod);
+ if(r.ok&&mm&&ss&&rod&&!ss.red&&r.t.includes('치환')){const dc=({Cu:0xb8683a,Ag:0xf2f2fa,Pb:0x9a9aaa,Zn:0xaab4bd,Fe:0x6b6b73,Mg:0xd9d9e0,Al:0xcfd6dd})[ss.cm]||0xaaaaaa;dp=[];for(let i=0;i<40;i++){const d=bx(.045,.045,.045,dc,(Math.random()-.5)*.13,-.2+Math.random()*.17,(Math.random()-.5)*.13,rod);d.visible=false;dp.push(d)}}
+ $('rb').textContent=r.ok?'🎉 실험 성공!':'❌ 실험 실패';$('rb').style.color=r.ok?'#1fa85a':'#e04646';
+ $('rt').textContent=con[0].n+' + '+con[1].n+' → '+r.t;$('re').textContent=r.eq;$('rw').textContent=r.w;$('drink').style.display=r.dr?'block':'none';$('bDr').style.display=r.dr?'block':'none';tryN++;if(r.ok)okN++;chk(r);addLog('[반응] '+con[0].n+' + '+con[1].n+' → '+r.t+' | '+r.eq);lastR=1;fx=r;fxT=performance.now();$('bRes').style.display='block';busy=false;clearTimeout(rt);rt=setTimeout(()=>{if(lastR)$('res').style.display='flex'},2200)}
+function reset(){con=[];chunks.forEach(c=>fk.remove(c));chunks=[];lq.visible=false;bb=0;fx=null;lastR=0;dp=[];c0=null;clearTimeout(rt);bub.forEach(b=>b.visible=false);pp.forEach(b=>b.visible=false);fk.rotation.z=0;$('res').style.display='none';$('bDr').style.display='none';$('bRes').style.display='none';busy=false;upd()}
+function drop(){if(!started||busy)return;hands=[null,null];setHand(0);setHand(1);toast('물건을 선반에 돌려놨어요')}
+$('again').onclick=reset;$('drink').onclick=()=>drink();$('bDr').onclick=()=>drink();$('cls').onclick=()=>{$('res').style.display='none'};$('bRes').onclick=()=>{$('res').style.display='flex'};$('bClr').onclick=()=>{if(started)reset()};
+$('bProcess').onclick=()=>{if(inProcessRoom){const g=$('processGuide');g.style.display=g.style.display==='block'?'none':'block';}else toast('뒤쪽 EXIT 문을 열고 통과하면 공정 실험실이 나와요!')};
+$('guideHide').onclick=()=>{$('processGuide').style.display='none'};
+
+const guideStages=[
+ {title:'① 배출가스 유입',text:'공장이나 발전 설비에서 연료가 연소하면 CO₂가 포함된 배출가스가 발생해. 이 기체는 굴뚝에서 나와 배관을 통해 흡수탑으로 이동해.',why:'분리 공정이 작동하려면 먼저 처리할 배출가스를 설비 안으로 공급해야 해. 배출가스는 CO₂뿐 아니라 질소, 수증기 등 여러 기체가 섞인 혼합물이야.',observe:'굴뚝에서 나온 파란 입자들이 파란 배관을 따라 흡수탑으로 이동해.',concept:'혼합 기체: 배출가스는 여러 기체가 섞여 있으므로 원하는 CO₂만 골라내는 분리 기술이 필요해.'},
+ {title:'② CO₂ 흡수·분리',text:'흡수탑 안에는 CO₂를 잘 붙잡는 액체 흡수제가 흐른다고 생각하면 돼. 배출가스가 흡수제와 접촉하면 CO₂가 흡수제 쪽으로 이동하고, 상대적으로 CO₂가 줄어든 기체는 분리돼 나가.',why:'기체 혼합물 속 성분마다 액체에 녹는 정도나 물질과 상호작용하는 정도가 달라. 이 차이를 이용하면 CO₂를 선택적으로 분리할 수 있어.',observe:'흡수탑 안으로 들어간 파란 입자 중 일부가 초록색으로 바뀌어 흡수제 쪽에 붙잡히는 모습으로 표현돼.',concept:'기체 흡수: 기체 성분이 액체 내부로 이동하는 현상이야. 실제 공정에서는 흡수제의 종류와 온도, 압력 등이 성능에 영향을 줘.'},
+ {title:'③ 흡수제 재생',text:'CO₂를 흡수한 액체를 재생 설비로 보내 열을 가하면, 흡수제에 붙잡혀 있던 CO₂를 다시 분리할 수 있어. CO₂를 내보낸 흡수제는 흡수탑으로 돌아가 재사용돼.',why:'흡수제를 매번 버리고 새로 쓰면 비용과 폐기물이 커져. 흡수제를 반복해서 사용할 수 있도록 CO₂를 떼어내는 재생 단계가 필요해.',observe:'재생 설비가 주황색으로 빛나고, 초록색 CO₂ 입자가 위쪽 배관으로 이동해. 주황색 빛은 열을 공급하는 과정을 상징해.',concept:'재생과 에너지: 흡수제를 재생하려면 에너지가 필요해. CO₂ 분리율만 높이는 것이 아니라 재생에 필요한 열에너지도 함께 고려해야 해.'},
+ {title:'④ CO₂ 회수·저장',text:'재생 설비에서 분리된 CO₂는 배관을 통해 모여. 이후 압축·운송 과정을 거쳐 지중 저장소에 저장하거나, 조건에 따라 화학제품·연료 등의 원료로 활용할 수 있어.',why:'포집한 CO₂를 다시 대기 중으로 내보내지 않고 안전하게 관리하거나 활용해야 전체 CCUS 과정이 완성돼.',observe:'초록색 입자가 저장 탱크 쪽으로 이동하고 탱크가 초록빛으로 빛나. 이것은 CO₂가 모이는 과정을 단순화해 나타낸 거야.',concept:'CCUS: Carbon Capture, Utilization and Storage의 약자야. 포집(Capture), 활용(Utilization), 저장(Storage)을 함께 고려하는 기술 분야야.'}
+];
+function setGuideStage(i){guideStep=i;const d=guideStages[i];
+ $('stepper').querySelectorAll('button').forEach((el,j)=>el.classList.toggle('on',j===i));
+ $('detailTitle').textContent=d.title;$('detailText').textContent=d.text;$('detailWhy').textContent=d.why;$('detailObserve').textContent=d.observe;$('detailConcept').textContent=d.concept;
+ $('progressFill').style.width=((i+1)*25)+'%';$('guideNext').textContent=i===3?'처음부터 ↺':'다음 ▶';processAnimStart=performance.now()}
+$('guideNext').onclick=()=>setGuideStage((guideStep+1)%4);$('guidePrev').onclick=()=>setGuideStage((guideStep+3)%4);
+$('stepper').querySelectorAll('button').forEach((b,j)=>b.onclick=()=>setGuideStage(j));
+function showTab(t){$('tLearn').style.display=t=='learn'?'block':'none';$('tOpt').style.display=t=='opt'?'block':'none';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t))}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+let optRes=null,bestStar=0;
+function calcOpt(){const c=+$('sC').value,T=+$('sT').value,R=+$('sR').value;const cap=100*(1-Math.exp(-.09*c))*(1-.008*(T-30))*Math.min(1,.55+(R-90)/60),E=2.4+(R-90)*.03+c*.025+(70-T)*.012;const ok=cap>=90,st=!ok?0:E<4.5?3:E<5?2:1;
+ optRes={c,T,R,cap:cap.toFixed(1),E:E.toFixed(2),st};$('vC').textContent=c+'%';$('vT').textContent=T+'°C';$('vR').textContent=R+'°C';
+ $('optOut').innerHTML='CO₂ 포집률 <b>'+optRes.cap+'%</b> · 에너지 지수 <b>'+optRes.E+'</b><br>'+(ok?'목표 달성! '+'★'.repeat(st)+'☆'.repeat(3-st):'포집률 90% 이상이 되도록 조절해 봐요')}
+['sC','sT','sR'].forEach(id=>$(id).oninput=calcOpt);calcOpt();
+$('optRec').onclick=()=>{addLog('[공정 최적화] 흡수제 농도 '+optRes.c+'%, 흡수 온도 '+optRes.T+'°C, 재생 온도 '+optRes.R+'°C → 포집률 '+optRes.cap+'%, 에너지 지수 '+optRes.E+(optRes.st?' (★'+optRes.st+')':' (목표 미달)'));if(optRes.st>bestStar){bestStar=optRes.st;score+=optRes.st*5;upd();toast('⚙️ 최적화 기록! +'+optRes.st*5+'점')}else toast('📝 조건을 탐구기록에 저장했어요')};
+function openLog(){const L=[...LOG];$('lgt').value='[화공 의뢰소 탐구기록]\n'+(L.length?L.map((x,i)=>(i+1)+'. '+x).join('\n'):'아직 기록이 없어요. 실험을 해 보세요!')+'\n\n실험 '+tryN+'번(성공 '+okN+'번), 현장 실험 '+stDone.size+'/4, 점수 '+score+'점\n\n※ 자동으로 정리된 실험 내용이에요. 알게 된 점, 느낀 점, 더 궁금한 점은 직접 써서 보완하세요.';$('lgc').textContent='📋 전체 복사';busy=true;$('lg').style.display='flex'}
+$('bLog').onclick=openLog;$('lgx').onclick=()=>{$('lg').style.display='none';busy=false};
+$('lgc').onclick=()=>{const t=$('lgt');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}$('lgc').textContent='✅ 복사됨'};
+
+$('returnChem').onclick=()=>{inProcessRoom=false;$('processGuide').style.display='none';$('processRoomTag').style.display='none';px=0;pz=7.2;yaw=0;pitch=0;doorT=0;};
+// input
+const keys={};let yaw=0,pitch=0,px=0,pz=6,jx=0,jy=0;
+addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;keys[e.code]=1;if(e.repeat)return;if(e.code=='KeyF')act();if(e.code=='KeyG')drop();if(e.code=='KeyR'&&started)reset()});
+addEventListener('keyup',e=>keys[e.code]=0);
+let lp=null;const cv=$('c');
+cv.addEventListener('pointerdown',e=>{lp={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!lp||lp.id!=e.pointerId||!started)return;yaw-=(e.clientX-lp.x)*.006;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-lp.y)*.006));lp.x=e.clientX;lp.y=e.clientY});
+const up=e=>{if(lp&&lp.id==e.pointerId)lp=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const joy=$('joy');let jid=null;
+function jm(e){const r=joy.getBoundingClientRect(),cx=r.left+60,cy=r.top+60;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy);if(l>50){dx*=50/l;dy*=50/l}jx=dx/50;jy=dy/50;$('kn').style.transform='translate('+dx+'px,'+dy+'px)'}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jm(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId==jid)jm(e)});
+const je=e=>{if(e.pointerId==jid){jid=null;jx=jy=0;$('kn').style.transform=''}};joy.addEventListener('pointerup',je);joy.addEventListener('pointercancel',je);
+$('bF').addEventListener('pointerdown',e=>{e.preventDefault();act()});$('bG').addEventListener('pointerdown',e=>{e.preventDefault();drop()});$('bR').addEventListener('pointerdown',e=>{e.preventDefault();if(started)reset()});
+const OR=[{t:'기포(기체)를 발생시켜라',f:r=>r.b},{t:'침전을 만들어라',f:r=>r.eq.includes('↓')},{t:'금속 치환(산화 환원)을 일으켜라',f:r=>r.t.includes('치환')},{t:'색이 사라지는 반응을 찾아라',f:r=>r.t.includes('사라')||r.t.includes('탈색')},{t:'지시약 색을 바꿔라',f:r=>r.eq.includes('색소')},{t:'산과 염기를 중화시켜라',f:r=>r.t.includes('중화')},{t:'촉매 반응을 찾아라',f:r=>r.eq.includes('2H₂O₂')},{t:'마실 수 있는 음료를 만들어라',f:r=>!!r.dr}];
+let oi=0,score=0,inProcessRoom=false,guideStep=0;
+function chk(r){if(r.t.includes('위험')){score-=5;toast('⚠️ 안전 규칙 위반! -5점')}else if((r.ok||r.dr)&&OR[oi].f(r)){score+=10;toast('📋 의뢰 성공! +10점');oi=(oi+1+Math.floor(Math.random()*3))%OR.length}upd()}
+let cupG=null,dT=0,cupL=null;
+$('exb').onclick=()=>{px=0;pz=6.5;yaw=0;pitch=0;doorT=0;exited=false;busy=false;$('ex').style.display='none'};
+function drink(){if(!fx||!fx.dr||cupG)return;const m=fx.dr;$('res').style.display='none';busy=true;toast('꿀꺽꿀꺽... 🥤');
+ cupG=new THREE.Group();const w=new THREE.Mesh(new THREE.CylinderGeometry(.1,.08,.24,14,1,true),gp);w.position.y=.12;cupG.add(w);const lg=new THREE.CylinderGeometry(.092,.075,.2,14);lg.translate(0,.1,0);cupL=new THREE.Mesh(lg,new THREE.MeshPhongMaterial({color:fx.c,transparent:true,opacity:.85}));cupL.position.y=.02;cupG.add(cupL);const st=new THREE.Mesh(new THREE.BoxGeometry(.015,.3,.015),M(0xff4466));st.position.set(.03,.2,0);st.rotation.z=-.15;cupG.add(st);cam.add(cupG);dT=performance.now();
+ setTimeout(()=>{cam.remove(cupG);cupG=null;reset();cups++;toast(m+' ('+cups+'잔째)'+(cups==5?' 배부르다 ㅋㅋ':cups==10?' 🏆 화학자 인증!':''))},1800)}
+let cups=0;
+let bkd=null;
+function rb(s){$('bl').innerHTML=bkd.filter(d=>d[0].includes(s)).map(d=>'<div class="it"><b>'+d[0]+' → '+d[1].t+'</b><div class="eq">'+d[1].eq+'</div></div>').join('')||'<p>검색 결과가 없어요</p>'}
+function openBook(){if(!bkd){bkd=[];for(let i=0;i<IT.length;i++)for(let j=i+1;j<IT.length;j++){const r=react(IT[i],IT[j]);if(r.ok&&!r.dr)bkd.push([IT[i].n+' + '+IT[j].n,r])}}$('q').value='';rb('');busy=true;$('bk').style.display='flex'}
+$('q').oninput=e=>rb(e.target.value.trim());
+function closeBook(){$('bk').style.display='none';busy=false}
+$('bkc').onclick=$('bkx').onclick=closeBook;$('bk').onclick=e=>{if(e.target==$('bk'))closeBook()};
+addEventListener('keydown',e=>{if(e.code=='Escape'&&$('bk').style.display=='flex')closeBook()});
+$('go').onclick=$('goProcess').onclick=()=>{$('intro').style.display='none';started=true;busy=false;toast('뒤쪽 EXIT 문을 열고 통과하면 3D 공정 실험실이 나와요!')};
+upd();
+let last=performance.now();
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
+ if(started&&!busy){let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+jy;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+  const dx=(mx*Math.cos(yaw)+mz*Math.sin(yaw))*3.6*dt,dz=(-mx*Math.sin(yaw)+mz*Math.cos(yaw))*3.6*dt;
+  if(walk(px+dx,pz))px+=dx;if(walk(px,pz+dz))pz+=dz}
+ cam.position.set(px,1.6,pz);cam.rotation.set(pitch,yaw,0);
+ doorA+=(doorT-doorA)*Math.min(1,dt*4);doorG.rotation.y=-1.7*doorA;natA+=(natT-natA)*Math.min(1,dt*4);natG.rotation.y=-1.7*natA;
+ {const od=px<-8.5;if(od!==inOut){inOut=od;toast(od?'🌿 자연 정원에 나왔어요! 잡초도 뽑고 식물도 키워봐요':'🧪 실험실 안으로 돌아왔어요')}}
+ plots.forEach(q=>{if(q.s==2){const k=Math.min(1,(now-q.t0)/1000/SEEDS[q.ty].T);q.pl.scale.setScalar(.25+.75*k);if(k>=1){q.s=3;q.pl.userData.fr.forEach(f=>f.visible=true);toast('🌱 다 자랐어요! F로 수확하세요')}}});
+ if(pz>9.3&&!inProcessRoom){inProcessRoom=true;$('processGuide').style.display='block';$('processRoomTag').style.display='block';setGuideStage(0);toast('새로운 공간: CCUS 연구동');}
+ if(inProcessRoom&&pz<8.1){inProcessRoom=false;$('processGuide').style.display='none';$('processRoomTag').style.display='none';}
+ 
+
+ // Animate the CCUS process according to the selected lesson stage.
+ if(inProcessRoom){
+   const elapsed=(now-processAnimStart)/1000;
+   const pulse=(Math.sin(now/260)+1)/2;
+   exhaustParticles.forEach((q,i)=>{
+     const phase=(elapsed*.48+i/12)%1;
+     q.visible=guideStep===0 || guideStep===1;
+     if(guideStep===0){q.position.set(-5.4+phase*2.8,2.25+Math.sin(i*2)*.12,12.3+phase*1.8);}
+     else if(guideStep===1){q.position.set(-3.2+phase*.9,2.1+Math.sin(i*1.7)*.35,14.5+phase*1.7);}
+   });
+   co2Particles.forEach((q,i)=>{
+     const phase=(elapsed*.34+i/10)%1;
+     q.visible=guideStep>=1;
+     if(guideStep===1){q.position.set(-2.6+Math.sin(i*2)*.32,1.1+phase*2.1,15.5+Math.cos(i*1.4)*.32);}
+     else if(guideStep===2){q.position.set(-.9+phase*1.9,2.8+Math.sin(i*1.3)*.16,16.4+phase*.9);}
+     else if(guideStep===3){q.position.set(1.5+phase*2.6,2.1+Math.sin(i*1.1)*.2,18.1+phase*1.2);}
+   });
+   regenGlow.intensity=guideStep===2?1.2+ pulse*.7:0;
+   tankGlow.intensity=guideStep===3?.8+pulse*.5:0;
+   tower.material.emissive.setHex(guideStep===1?0x164d48:0x000000);
+ }else{
+   exhaustParticles.forEach(q=>q.visible=false);co2Particles.forEach(q=>q.visible=false);
+   regenGlow.intensity=0;tankGlow.intensity=0;tower.material.emissive.setHex(0x000000);
+ }
+ 
+ if(cupG){const u=Math.min(1,(now-dT)/1800),a=u<.2?u/.2:u<.85?1:(1-u)/.15,tl=Math.max(0,Math.min(1,(u-.15)/.3))*(u<.85?1:(1-u)/.15);cupG.position.set(.4-.4*a,-.55+.38*a,-.55+.05*a);cupG.rotation.x=1.25*tl;cupG.rotation.z=.2*(1-a);cupL.scale.y=Math.max(.05,1-Math.max(0,(u-.35)/.45))}
+const t=now/1000;const kk=fx?Math.min(1,(now-fxT)/2500):0,k4=fx?Math.min(1,(now-fxT)/4000):0;if(fx&&c0)lq.material.color.copy(c0).lerp(c1,kk);dp.forEach((d,i)=>{d.visible=k4*40>i});const rd=chunks.find(c=>c.userData.rod);if(rd&&fx&&fx.t.includes('녹으며'))rd.scale.y=1-.45*k4;const pr2=fx&&fx.eq.includes('↓');pp.forEach((b,i)=>{b.visible=!!pr2;if(pr2){const p=(t*.35+i*.41)%1;b.position.set(Math.sin(i*2.7)*.2,.3-p*.2,Math.cos(i*1.9)*.2)}});fk.rotation.z=fx&&now-fxT<1500?Math.sin(now/45)*.09:0;bub.forEach((b,i)=>{b.visible=!!bb;if(bb){const p=(t*.7+i*.37)%1;b.position.set(Math.sin(i*2.3)*.18*(1-p*.6),.15+p*.8,Math.cos(i*1.7)*.18*(1-p*.6))}});
+ if(started){const h=look();$('pr').textContent=!h?'':h.st!==undefined?'F: '+STN[h.st].n+' 실험하기':h.pc?'F: 화학 백과사전 PC 켜기':h.nat?(natT?'F: 문 닫기':'F: 자연 정원 문 열기'):h.weed!==undefined?'F: 잡초 뽑기':h.plot!==undefined?['F: 씨앗 심기 ('+SEEDS[gar.seed].n+')','F: 물 주기'+(gar.can?'':' (먼저 물통에서 물 받기)'),'자라는 중...','F: 수확하기'][plots[h.plot].s]:h.seed?'F: 씨앗 고르기 (현재 '+SEEDS[gar.seed].n+')':h.tap?'F: 물 받기':h.door?(doorT?'F: 문 닫기':'F: 문 열기 (밖으로 나가요)'):h.book?'F: 화학 반응식 책 펼치기':h.it?'F: '+h.it.n+' 집기':(hands[0]||hands[1])?'F: 플라스크에 붓기':'선반에서 물질을 먼저 집어요'}
+ ren.render(scene,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body></html>
